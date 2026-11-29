@@ -86,6 +86,28 @@ func fakeClaude(t *testing.T, script string) {
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+"/usr/bin:/bin")
 }
 
+func TestRunMCPListFreshFolder(t *testing.T) {
+	project := t.TempDir()
+	t.Chdir(project)
+	where := filepath.Join(t.TempDir(), "cwd")
+	for _, script := range []string{"pwd -P > " + where, "pwd -P > " + where + "; exit 4", "pwd -P > " + where + "; sleep 5"} {
+		fakeClaude(t, script)
+		runMCPList("claude", 500*time.Millisecond)
+		raw, err := os.ReadFile(where)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cwd := strings.TrimSpace(string(raw))
+		realProject, _ := filepath.EvalSymlinks(project)
+		if cwd == realProject || strings.HasPrefix(cwd, realProject+string(filepath.Separator)) || !strings.Contains(filepath.Base(cwd), "jitso-mcp-list-") {
+			t.Errorf("%q: ran in %q", script, cwd)
+		}
+		if _, err := os.Stat(cwd); !os.IsNotExist(err) {
+			t.Errorf("%q: %q is still there (%v)", script, cwd, err)
+		}
+	}
+}
+
 func TestRunMCPList(t *testing.T) {
 	fakeClaude(t, `[ "$1 $2" = "mcp list" ] && echo "claude.ai A: https://a.invalid/mcp"; echo oops >&2`)
 	out, err := runMCPList("claude", time.Minute)

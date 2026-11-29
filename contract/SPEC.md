@@ -139,7 +139,7 @@ An executable named `claude` in `{{BIN}}`. It writes `{"program":"claude","argv"
 
 The same fake answers as another harness when it is started under that name: a link named `codex`, `opencode` or `pi` to `{{BIN}}/claude` (a `home.files` symlink, with that folder put first on the step's `PATH`) writes the same dump with `program` set to that name. The runner puts no such link on `PATH` itself, so a case that does not make one has no `codex`, `opencode` or `pi`.
 
-Started as `claude mcp list` (exactly those two words) it writes its dump too, then prints the `mcp_list` text on stdout and exits with `mcp_list_exit`, so a case can stand for the connector list of an account. It prints nothing else and runs nothing.
+Started as `claude mcp list` (exactly those two words) it writes its dump too, then prints the `mcp_list` text on stdout and exits with `mcp_list_exit`, so a case can stand for the connector list of an account; the `cwd` of its dump is where the program was started. It prints nothing else and runs nothing.
 
 The case field `claude` sets four knobs, all optional; `missing` excludes the other three:
 
@@ -314,7 +314,7 @@ Reads `.jitso/launches.jsonl` (one JSON event per line). A missing file is zero 
 
 ```json
 { "ran": true, "program": "claude", "argv": ["--dangerously-skip-permissions", "--model", "claude-sonnet-5-5"], "argv_contains": ["--agents"],
-  "argv_not_contains": ["--evil"], "last_arg": [{"regex": "ROUTE-SCOPE:"}], "cwd": "{{HOME}}/work",
+  "argv_not_contains": ["--evil"], "last_arg": [{"regex": "ROUTE-SCOPE:"}], "cwd": "{{HOME}}/work", "cwd_text": [{"not_contains": "{{PROJECT}}"}],
   "env": { "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "JITSO_X": {"absent": true} },
   "arg_after": { "--model": "claude-haiku-5-5", "--session-id": { "regex": "^[0-9a-f]{8}-[0-9a-f]{4}-" } },
   "argv_count": { "--dangerously-skip-permissions": 1 },
@@ -322,7 +322,7 @@ Reads `.jitso/launches.jsonl` (one JSON event per line). A missing file is zero 
   "json_file_after": { "--settings": [ { "path": "env.TOKEN", "equals": "x" } ] } }
 ```
 
-`ran: false` means the dump file does not exist, and takes no other check; `program` is the exact name the fake was started as (`claude`, `codex`, `opencode` or `pi`); any other check requires that the fake ran in this step (section 5.2). `argv` compares the whole list element by element, each element an argument pattern (a literal string is exact, an object is a text matcher of section 7.1). `argv_contains` and `argv_not_contains` test whole elements (an element equal to the string), not substrings. `last_arg` is a list of text matchers on the last element. `argv_count` maps an element to the exact number of times it occurs as a whole element (`0` forbids it). `arg_after` maps a flag to an argument pattern that the argument after its first occurrence must match. `json_arg_after` parses the argument that follows a flag as JSON and applies the `json` checks of section 7.2 to it. `json_file_after` reads the argument that follows a flag as a file path (absolute, as run.sh passes it), parses that file as JSON and applies the same checks; an unreadable file or a missing flag fails. `env` values: a string (exact), `{"absent": true}`, or `{"regex": "re"}`.
+`ran: false` means the dump file does not exist, and takes no other check; `program` is the exact name the fake was started as (`claude`, `codex`, `opencode` or `pi`); any other check requires that the fake ran in this step (section 5.2). `argv` compares the whole list element by element, each element an argument pattern (a literal string is exact, an object is a text matcher of section 7.1). `argv_contains` and `argv_not_contains` test whole elements (an element equal to the string), not substrings. `last_arg` is a list of text matchers on the last element. `cwd` is the exact real path; `cwd_text` is a list of text matchers on it, for a folder whose name the case cannot know. `argv_count` maps an element to the exact number of times it occurs as a whole element (`0` forbids it). `arg_after` maps a flag to an argument pattern that the argument after its first occurrence must match. `json_arg_after` parses the argument that follows a flag as JSON and applies the `json` checks of section 7.2 to it. `json_file_after` reads the argument that follows a flag as a file path (absolute, as run.sh passes it), parses that file as JSON and applies the same checks; an unreadable file or a missing flag fails. `env` values: a string (exact), `{"absent": true}`, or `{"regex": "re"}`.
 
 ## 8. Reporting
 

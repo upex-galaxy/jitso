@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -123,16 +124,26 @@ func resolveConnectors(names []string, list func() (string, error)) ([]harness.C
 }
 
 // runMCPList runs `<binary> mcp list` found on PATH, the way run.sh finds the
-// session's own program, and returns its stdout. Its stderr and any server
+// session's own program, and returns its stdout. It runs in a fresh empty
+// temporary folder, removed afterwards on every path: `mcp list` applies the
+// settings of the folder it starts in, including a local file that can hide a
+// connector the launched worker (which reads only the user and project layers)
+// would get. DECIDED: docs/decisions.md, Release 5. Its stderr and any server
 // command it shows are never passed on: a failure is a short reason.
 func runMCPList(binary string, timeout time.Duration) (string, error) {
 	path, err := exec.LookPath(binary)
 	if err != nil {
 		return "", errors.New(binary + " is not on PATH")
 	}
+	dir, err := os.MkdirTemp("", "jitso-mcp-list-")
+	if err != nil {
+		return "", errors.New(binary + " mcp list could not run")
+	}
+	defer os.RemoveAll(dir)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, "mcp", "list")
+	cmd.Dir = dir
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = io.Discard

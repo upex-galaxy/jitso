@@ -34,6 +34,7 @@ type claudeCheck struct {
 	argvCount    map[string]int
 	lastArg      []TextMatcher
 	cwd          *string
+	cwdText      []TextMatcher
 	env          map[string]ValueMatcher
 	argAfter     map[string]TextMatcher
 	jsonArgAfter map[string][]JSONCheck
@@ -46,7 +47,7 @@ func parseClaudeCheck(v any, what string) (Check, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := jsonx.Keys(obj, what, "ran", "program", "argv", "argv_contains", "argv_not_contains", "argv_count", "last_arg", "cwd", "env", "arg_after", "json_arg_after", "json_file_after"); err != nil {
+	if err := jsonx.Keys(obj, what, "ran", "program", "argv", "argv_contains", "argv_not_contains", "argv_count", "last_arg", "cwd", "cwd_text", "env", "arg_after", "json_arg_after", "json_file_after"); err != nil {
 		return nil, err
 	}
 	cc := claudeCheck{env: map[string]ValueMatcher{}, argAfter: map[string]TextMatcher{}, argvCount: map[string]int{}, jsonArgAfter: map[string][]JSONCheck{}, jsonFileAfter: map[string][]JSONCheck{}}
@@ -98,6 +99,11 @@ func parseClaudeCheck(v any, what string) (Check, error) {
 	}
 	if raw, ok := obj["last_arg"]; ok {
 		if cc.lastArg, err = ParseTextMatchers(raw, what+".last_arg"); err != nil {
+			return nil, err
+		}
+	}
+	if raw, ok := obj["cwd_text"]; ok {
+		if cc.cwdText, err = ParseTextMatchers(raw, what+".cwd_text"); err != nil {
 			return nil, err
 		}
 	}
@@ -227,6 +233,9 @@ func (cc claudeCheck) evalDump(d ClaudeDump) []Failure {
 	}
 	if cc.cwd != nil && d.Cwd != *cc.cwd {
 		out = append(out, Failure{What: "claude cwd", Expected: *cc.cwd, Actual: d.Cwd})
+	}
+	if len(cc.cwdText) > 0 {
+		out = append(out, evalText("claude cwd_text", cc.cwdText, d.Cwd)...)
 	}
 	for _, name := range jsonx.SortedKeys(cc.env) {
 		val, present := d.Env[name]
