@@ -1,0 +1,61 @@
+{
+  "id": "close/builtin-price-table-prices-the-models-jitso-launches",
+  "title": "with no owner prices the built-in table prices a Haiku 5.5 transcript: the estimate line has the fixed shape and the event carries a number and the table date",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (USD estimate in close)"
+  ],
+  "intent": "Pins the shape only. The amounts of the built-in table change when prices change, so this case never pins a figure; close/usd-estimate-from-the-transcript pins the arithmetic.",
+  "home": {
+    "files": {
+      "t/s.jsonl": {
+        "from": "transcript.jsonl"
+      }
+    }
+  },
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":\"{{HOME}}/t/s.jsonl\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "close",
+        "L20261113T142233-a3f9"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^cost: ~US\\$ \\d+\\.\\d{2} estimated at API list prices of \\d{4}-\\d{2}-\\d{2} \\(not your plan's bill\\)$"
+          }
+        ],
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "registry": {
+          "count": 2,
+          "events": [
+            {
+              "at": 1,
+              "event": "end",
+              "fields": {
+                "tokens.usd_estimate": {
+                  "regex": "^[0-9]+(\\.[0-9]+)?$"
+                },
+                "tokens.prices_as_of": {
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

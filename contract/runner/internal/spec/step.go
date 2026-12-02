@@ -24,6 +24,8 @@ var stepKeys = map[string][]string{
 	expect.KindGitWorktree: {"git_worktree", "expect"},
 	// git_init: SPEC 6.6
 	expect.KindGitInit: {"git_init", "expect"},
+	// git: SPEC 6.7
+	expect.KindGit: {"git", "expect"},
 }
 
 // Action is the resolved, executable part of a step.
@@ -45,6 +47,9 @@ type Action struct {
 	Worktree string
 	// git_init: a path relative to the project dir, or absolute
 	InitPath string
+	// git: the arguments after `git`, and the folder it runs in (relative to the project dir, or absolute)
+	GitArgs []string
+	GitCwd  string
 
 	Env      map[string]string
 	Captures []Capture
@@ -66,13 +71,13 @@ var captureSources = []string{"stdout", "stderr", "file", "orca_log"}
 // StepKind names the kind of a raw step, or fails when it is not exactly one.
 func StepKind(step map[string]any) (string, error) {
 	var kinds []string
-	for _, k := range []string{expect.KindRun, expect.KindHook, expect.KindExec, expect.KindWrite, expect.KindGitWorktree, expect.KindGitInit} {
+	for _, k := range []string{expect.KindRun, expect.KindHook, expect.KindExec, expect.KindWrite, expect.KindGitWorktree, expect.KindGitInit, expect.KindGit} {
 		if _, ok := step[k]; ok {
 			kinds = append(kinds, k)
 		}
 	}
 	if len(kinds) != 1 {
-		return "", fmt.Errorf("a step has exactly one of run, hook, exec, write, git_worktree, git_init (got %v)", kinds)
+		return "", fmt.Errorf("a step has exactly one of run, hook, exec, write, git_worktree, git_init, git (got %v)", kinds)
 	}
 	return kinds[0], nil
 }
@@ -120,11 +125,43 @@ func parseAction(step map[string]any, vars Vars, caseDir string) (*Action, error
 		a.Worktree, err = worktreeName(s["git_worktree"], "git_worktree")
 	case expect.KindGitInit:
 		a.InitPath, err = parseGitInit(s["git_init"])
+	case expect.KindGit:
+		a.GitArgs, a.GitCwd, err = parseGit(s["git"])
 	}
 	if err != nil {
 		return nil, err
 	}
 	return a, nil
+}
+
+// parseGit reads a git step: {"args": ["<git arguments>"], "cwd": "<optional folder>"}. The
+// cwd, relative to the project dir or absolute, is checked against the real sandbox when the
+// step runs.
+func parseGit(v any) (args []string, cwd string, err error) {
+	obj, err := jsonx.Object(v, "git")
+	if err != nil {
+		return nil, "", err
+	}
+	if err := jsonx.Keys(obj, "git", "args", "cwd"); err != nil {
+		return nil, "", err
+	}
+	if args, err = jsonx.Strings(obj["args"], "git.args"); err != nil {
+		return nil, "", fmt.Errorf("a git step needs args: %w", err)
+	}
+	if len(args) == 0 {
+		return nil, "", fmt.Errorf("git.args: must not be empty")
+	}
+	cwd = "."
+	if raw, ok := obj["cwd"]; ok {
+		if cwd, err = jsonx.String(raw, "git.cwd"); err != nil {
+			return nil, "", err
+		}
+		rooted := strings.HasPrefix(cwd, "/") || strings.HasPrefix(cwd, `\\`)
+		if cwd == "" || (!filepath.IsAbs(cwd) && !rooted && !filepath.IsLocal(cwd)) {
+			return nil, "", fmt.Errorf("git.cwd: %q is empty or leaves the project dir", cwd)
+		}
+	}
+	return args, cwd, nil
 }
 
 // parseGitInit reads a git_init step: {"path": "<relative to the project dir, or absolute>"}.

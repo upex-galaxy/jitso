@@ -1,0 +1,55 @@
+{
+  "id": "hooks/guard/deny-cloud-session-start",
+  "title": "claude --cloud with a description starts a cloud session and is denied, so is every form that is not a message to a session id, and --teleport",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
+  ],
+  "for_each": {
+    "var": "command",
+    "ids": [
+      "bare",
+      "permission-first",
+      "teleport",
+      "description-with-p",
+      "no-value",
+      "attach-without-p",
+      "mixed-values",
+      "resume-too",
+      "after-allowed",
+      "env-wrapped"
+    ],
+    "values": [
+      "claude --cloud \"do it\"",
+      "claude --permission-mode auto --cloud x",
+      "claude --teleport session_01ABC",
+      "claude -p hi --cloud \"do the thing\"",
+      "claude -p hi --cloud",
+      "claude --cloud session_01ABC",
+      "claude -p hi --cloud session_01ABC --cloud \"new\"",
+      "claude -p hi --cloud session_01ABC --resume abc",
+      "claude -p hi --cloud session_01ABC; claude --cloud \"x\"",
+      "env claude -p hi --cloud \"x\""
+    ]
+  },
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "{{command}}"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "decision": "deny",
+        "reason": [
+          {
+            "contains": "(denied: claude)"
+          }
+        ]
+      }
+    }
+  ]
+}

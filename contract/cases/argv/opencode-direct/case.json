@@ -139,7 +139,7 @@
             },
             "--prompt",
             {
-              "regex": "^Read {{PROJECT}}/\\.jitso/launches/{{LAUNCH_ID}}/brief\\.md and follow it exactly\\.\\nROUTE-SCOPE: none$"
+              "regex": "^Read {{PROJECT}}/\\.jitso/launches/{{LAUNCH_ID}}/brief\\.md and follow it exactly\\. If you cannot read it, stop and say so in one line\\.\\nROUTE-SCOPE: none$"
             }
           ],
           "env": {

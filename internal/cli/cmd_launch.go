@@ -48,6 +48,8 @@ Launches a worker from a build (saved, or a draft) and a brief file: prints its 
   --mcp-exclude <name>         leave one MCP server of the build out (repeatable)
   --field <name>=<value>       a value the build requires (repeatable)
   --brief-language en|es|any   the language the brief check expects (default en)
+  --cloud                      run the session as a Claude Code cloud session (direct mode; the branch must be pushed to GitHub)
+  --allow-unpushed             with --cloud: launch from the last pushed commit when the branch is not pushed
   --dry-run                    check everything and print the card; open nothing, write nothing`
 
 func runLaunch(ctx *Context, argv []string) error {

@@ -30,7 +30,7 @@
         "exit": 0,
         "stdout": [
           {
-            "equals": "jitso: closed L20261113T142233-a3f9 (terminal term_fake)\ntokens: input 31, cache write 302, cache read 3003, output 16 (3 messages, 1 subagent transcripts)\n"
+            "equals": "jitso: closed L20261113T142233-a3f9 (terminal term_fake)\ntokens: input 31, cache write 302, cache read 3003, output 16 (3 messages, 1 subagent transcripts)\ncost: unknown (the transcript records no model)\n"
           }
         ],
         "stderr": [

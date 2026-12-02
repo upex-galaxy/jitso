@@ -2,6 +2,7 @@ package hook
 
 import (
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -35,6 +36,9 @@ func startsSession(prog string, args []string) bool {
 	if len(args) == 0 {
 		return true
 	}
+	if prog == "claude" && queuesCloudMessage(args) {
+		return false
+	}
 	except, listed := noSession[prog][args[0]]
 	switch {
 	case !listed:
@@ -43,6 +47,46 @@ func startsSession(prog string, args []string) bool {
 		return len(withoutRedirects(args[1:])) > 0
 	}
 	return except != "" && slices.Contains(args[1:], except)
+}
+
+// cloudSessionID is the shape of a cloud session id or of the claude.ai/code
+// address of one.
+var cloudSessionID = regexp.MustCompile(`^(?:https://claude\.ai/code/)?(?:session|cse)_[A-Za-z0-9]+$`)
+
+// cloudStarters are the claude flags that start or resume a session of their
+// own beside a message to a cloud session, so a line that has one is judged as
+// the session it starts.
+var cloudStarters = map[string]bool{"--teleport": true, "--resume": true, "-r": true, "--continue": true, "-c": true, "--fork-session": true, "--remote": true}
+
+// queuesCloudMessage reports whether claude args are `-p <message> --cloud
+// <session>`: a message queued to an existing cloud session, which starts no
+// agent (it is what SendMessage does). Every --cloud value must be a session
+// id or its address, so `--cloud "<description>"`, which creates a session,
+// is never one; -p or --print must be there; and no flag that starts or
+// resumes a session may be.
+func queuesCloudMessage(args []string) bool {
+	print, cloud := false, 0
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "-p" || a == "--print":
+			print = true
+		case cloudStarters[a] || strings.HasPrefix(a, "--teleport=") || strings.HasPrefix(a, "--resume="):
+			return false
+		case a == "--cloud":
+			if i+1 >= len(args) || !cloudSessionID.MatchString(args[i+1]) {
+				return false
+			}
+			cloud++
+			i++
+		case strings.HasPrefix(a, "--cloud="):
+			if !cloudSessionID.MatchString(strings.TrimPrefix(a, "--cloud=")) {
+				return false
+			}
+			cloud++
+		}
+	}
+	return print && cloud > 0
 }
 
 // redirect reports whether word is a redirection; bare is true when its target

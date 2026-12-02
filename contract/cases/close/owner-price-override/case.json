@@ -1,0 +1,51 @@
+{
+  "id": "close/owner-price-override",
+  "title": "a price the owner writes in ~/.jitso/jitso.yaml beats the built-in table, also when its model prefix is shorter, and missing cache prices follow the input price",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (USD estimate in close)"
+  ],
+  "home": {
+    "files": {
+      "t/s.jsonl": {
+        "from": "transcript.jsonl"
+      },
+      ".jitso/jitso.yaml": "version: 1\nprices:\n  claude-haiku: { input: 1, output: 1 }\n"
+    }
+  },
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":\"{{HOME}}/t/s.jsonl\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "close",
+        "L20261113T142233-a3f9"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^cost: ~US\\$ 3\\.35 estimated at API list prices of \\d{4}-\\d{2}-\\d{2} \\(not your plan's bill\\)$"
+          }
+        ],
+        "registry": {
+          "count": 2,
+          "events": [
+            {
+              "at": 1,
+              "event": "end",
+              "fields": {
+                "tokens.usd_estimate": 3.35
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -9,8 +9,12 @@
 // unlaunched terminals, each of the last two in Orca's order. A terminal of
 // another repository is never hidden.
 //
-// A row has one of five states:
+// A running cloud launch (jitso launch --cloud) has no terminal: it is listed
+// from the registry alone, with state cloud and the address of its session.
 //
+// A row has one of six states:
+//
+//	cloud       the launch runs as a cloud session and has no end event
 //	live        the launch has no end event and its terminal is listed
 //	gone        the launch has no end event and its terminal is not listed
 //	            (jitso reap ends it)
@@ -48,10 +52,13 @@ const (
 	Unknown    = "unknown"
 	Closed     = "closed"
 	Unlaunched = "unlaunched"
+	// Cloud is the state of a launch with no end event that runs as a Claude
+	// Code cloud session.
+	Cloud = "cloud"
 )
 
 // stateOrder is the order of the counts in the summary line.
-var stateOrder = []string{Live, Gone, Unknown, Closed, Unlaunched}
+var stateOrder = []string{Cloud, Live, Gone, Unknown, Closed, Unlaunched}
 
 // Options are the flags of the command.
 type Options struct {
@@ -59,6 +66,11 @@ type Options struct {
 	JSON bool
 	// All also shows the launches that have an end event.
 	All bool
+	// SelfID and SelfHandle name the caller (JITSO_LAUNCH_ID and
+	// ORCA_TERMINAL_HANDLE of its environment, not flags); the row that matches
+	// either is marked. Both may be empty.
+	SelfID     string
+	SelfHandle string
 }
 
 // ParseArgs reads the flags: --json and --all, each at most once, nothing
@@ -119,6 +131,12 @@ type Row struct {
 	Worktree string
 	Branch   string
 	TS       string
+	// Self is true for the caller's own row.
+	Self bool
+	// IsCloud is true for a cloud launch and URL is the address of its
+	// session, "" when it was not captured.
+	IsCloud bool
+	URL     string
 }
 
 // Run reads the registry and, when d.Orca is set, the terminal list, and
@@ -135,6 +153,10 @@ func Run(o Options, d Deps) (string, error) {
 		}
 	}
 	rows := Rows(o, launches, terminals, d.Orca != nil)
+	for i := range rows {
+		r := &rows[i]
+		r.Self = (o.SelfID != "" && r.ID == o.SelfID) || (o.SelfHandle != "" && r.Handle == o.SelfHandle)
+	}
 	if d.Orca != nil {
 		arrange(rows, d)
 	}
@@ -173,11 +195,17 @@ func Rows(o Options, launches []registry.Launch, terminals []orca.TerminalInfo, 
 		if r.Handle != "" {
 			explained[r.Handle] = true
 		}
+		if _, isCloud := e.Get("cloud"); isCloud {
+			r.IsCloud = true
+			r.URL, _ = e.String("cloud.url")
+		}
 		marks = append(marks, "[jitso:"+l.ID+"]")
 		t, isListed := listed[r.Handle]
 		switch {
 		case l.Ended():
 			r.State = Closed
+		case r.IsCloud:
+			r.State = Cloud
 		case !orcaKnown:
 			r.State = Unknown
 		case isListed:
@@ -272,7 +300,15 @@ func Text(rows []Row) string {
 		}
 		cells("ID", "NAME", "ROLE/TYPE", "HARNESS", "STATE", "HANDLE", "PARENT", "REPO", "TITLE")
 		for _, r := range rows {
-			cells(r.ID, r.Name, card.RoleType(r.Role, r.Type), r.Harness, r.State, r.Handle, r.Parent, r.Repo, r.Title)
+			id := r.ID
+			if r.Self {
+				id = cell(id) + " (you)"
+			}
+			title := r.Title
+			if r.IsCloud && r.URL != "" {
+				title = r.URL
+			}
+			cells(id, r.Name, card.RoleType(r.Role, r.Type), r.Harness, r.State, r.Handle, r.Parent, r.Repo, title)
 		}
 		w.Flush()
 	}
@@ -318,7 +354,7 @@ func cell(s string) string {
 func JSON(rows []Row, orcaKnown bool) (string, error) {
 	sessions := make([]any, 0, len(rows))
 	for _, r := range rows {
-		sessions = append(sessions, jsonx.Object{
+		session := jsonx.Object{
 			{Key: "id", Value: nullable(r.ID)},
 			{Key: "name", Value: nullable(r.Name)},
 			{Key: "parent", Value: nullable(r.Parent)},
@@ -334,7 +370,14 @@ func JSON(rows []Row, orcaKnown bool) (string, error) {
 			{Key: "worktree", Value: nullable(r.Worktree)},
 			{Key: "branch", Value: nullable(r.Branch)},
 			{Key: "ts", Value: nullable(r.TS)},
-		})
+		}
+		if r.Self {
+			session = append(session, jsonx.Field{Key: "self", Value: true})
+		}
+		if r.IsCloud {
+			session = append(session, jsonx.Field{Key: "url", Value: nullable(r.URL)})
+		}
+		sessions = append(sessions, session)
 	}
 	data, err := jsonx.MarshalIndent(jsonx.Object{
 		{Key: "orca", Value: orcaKnown},

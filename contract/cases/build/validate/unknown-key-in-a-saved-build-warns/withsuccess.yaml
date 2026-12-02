@@ -17,3 +17,4 @@ mcp: []
 requires: []
 success:
   - { key: '{missing_field}' }
+skills: [sprint-testing]

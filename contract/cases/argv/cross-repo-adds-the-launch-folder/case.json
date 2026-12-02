@@ -1,0 +1,128 @@
+{
+  "id": "argv/cross-repo-adds-the-launch-folder",
+  "title": "a Claude launch into another repository adds its own launch folder to --add-dir, after the package folder when one travels",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (rules texts and argv)"
+  ],
+  "intent": "The brief and the report file live in the launch folder of the home repository, which the session in the target cannot read by default (G-20261130-7). Without a package the launch folder is the only --add-dir value; with one it follows the package folder, in the same variadic flag.",
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n",
+      ".jitso/drafts/t-plain.yaml": "# A draft a cross-repository case writes.\nid: t-plain\nrole: operator\ntype: explorer\ndescription: Work in the target repository.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\n",
+      ".jitso/drafts/t-skill.yaml": "# A draft a cross-repository case writes.\nid: t-skill\nrole: operator\ntype: explorer\ndescription: Work in the target repository.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nskills_first: ['user:humanizer']\n"
+    }
+  },
+  "home": {
+    "files": {
+      ".claude/skills/humanizer/SKILL.md": "---\nname: humanizer\ndescription: A user skill.\n---\n"
+    }
+  },
+  "orca": {
+    "responses": {
+      "repo list": {
+        "repos": [
+          {
+            "id": "r0",
+            "path": "{{PROJECT}}"
+          },
+          {
+            "id": "r1",
+            "path": "{{HOME}}/target"
+          }
+        ]
+      }
+    },
+    "cwd": "{{HOME}}/target"
+  },
+  "steps": [
+    {
+      "git_init": {
+        "path": "{{HOME}}/target"
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "t-plain",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--repo",
+        "{{HOME}}/target"
+      ],
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})",
+          "group": 1
+        }
+      },
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "exec": "run_sh",
+      "launch": "{{LAUNCH_ID}}",
+      "expect": {
+        "exit": 0,
+        "claude": {
+          "ran": true,
+          "arg_after": {
+            "--add-dir": "{{PROJECT}}/.jitso/launches/{{LAUNCH_ID}}"
+          },
+          "argv_count": {
+            "--add-dir": 1
+          }
+        }
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "t-skill",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--repo",
+        "{{HOME}}/target"
+      ],
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})",
+          "group": 1
+        }
+      },
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "exec": "run_sh",
+      "launch": "{{LAUNCH_ID}}",
+      "expect": {
+        "exit": 0,
+        "claude": {
+          "ran": true,
+          "arg_after": {
+            "--add-dir": "{{PROJECT}}/.jitso/launches/{{LAUNCH_ID}}/pkg"
+          },
+          "argv_contains": [
+            "{{PROJECT}}/.jitso/launches/{{LAUNCH_ID}}"
+          ],
+          "argv_count": {
+            "--add-dir": 1
+          }
+        }
+      }
+    }
+  ]
+}

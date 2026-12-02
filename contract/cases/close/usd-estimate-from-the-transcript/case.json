@@ -1,0 +1,62 @@
+{
+  "id": "close/usd-estimate-from-the-transcript",
+  "title": "close prices each model of the transcript and its subagents (cache writes split by TTL), prints one estimate line and records usd_estimate and prices_as_of in the end event",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (USD estimate in close)"
+  ],
+  "intent": "The prices come from the owner block of ~/.jitso/jitso.yaml so the numbers stay exact when the built-in table is updated. Sonnet: 1M input at 2, 100k output at 10, 2M cache read at 0.1, 400k 5m cache write at 2.5, 600k 1h cache write at 4 = 6.60. Haiku subagent: 1M at 0.1 and 1M at 0.5 = 0.60.",
+  "home": {
+    "files": {
+      "t/s.jsonl": {
+        "from": "transcript.jsonl"
+      },
+      "t/s/subagents/agent-a.jsonl": {
+        "from": "subagent.jsonl"
+      },
+      ".jitso/jitso.yaml": "version: 1\nprices_as_of: 2026-01-02\nprices:\n  claude-sonnet-5-5: { input: 2, output: 10, cache_read: 0.1, cache_write_5m: 2.5, cache_write_1h: 4 }\n  claude-haiku-5-5: { input: 0.1, output: 0.5, cache_read: 0.01, cache_write_5m: 0.125, cache_write_1h: 0.2 }\n"
+    }
+  },
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":\"{{HOME}}/t/s.jsonl\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "close",
+        "L20261113T142233-a3f9"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "equals": "jitso: closed L20261113T142233-a3f9 (terminal term_fake)\ntokens: input 2000000, cache write 1000000, cache read 2000000, output 1100000 (2 messages, 1 subagent transcripts)\ncost: ~US$ 7.20 estimated at API list prices of 2026-01-02 (not your plan's bill)\n"
+          }
+        ],
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "registry": {
+          "count": 2,
+          "events": [
+            {
+              "at": 1,
+              "event": "end",
+              "fields": {
+                "tokens.usd_estimate": 7.2,
+                "tokens.prices_as_of": "2026-01-02",
+                "tokens.input": 2000000
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

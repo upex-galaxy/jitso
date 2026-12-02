@@ -238,6 +238,20 @@ func (s *Sandbox) InitRepo(path string) error {
 	return s.gitIn(path, "init", "-q")
 }
 
+// RunGit runs git with args in dir (relative to the project dir, or absolute), with the
+// runner-controlled identity and settings of every git step. The folder must lie inside the
+// project dir or HOME, symlinks resolved; a git failure is an error.
+func (s *Sandbox) RunGit(dir string, args []string) error {
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(s.Project, dir)
+	}
+	dir = filepath.Clean(dir)
+	if err := s.insideProjectOrHome(dir); err != nil {
+		return err
+	}
+	return s.gitIn(dir, args...)
+}
+
 // insideProjectOrHome refuses a path whose deepest existing ancestor resolves, through any
 // symlink, outside the project dir and HOME. The part below that ancestor does not exist yet,
 // so it holds no symlink and the cleaned path cannot climb out through it.

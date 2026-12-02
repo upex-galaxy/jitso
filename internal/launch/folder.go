@@ -84,6 +84,9 @@ func writeFolder(p prepared, d Deps, dir string) (folder, error) {
 	in.GuardBinary = p.pkg.GuardBinary
 	in.GuardHome = p.pkg.Home
 	in.LaunchDir = dir
+	// A session in another repository cannot read the launch folder, which
+	// holds its brief and takes its report, unless the harness is given it.
+	in.LaunchDirAccess = d.target().Cross
 	spec, err := p.adapter.Spec(in)
 	if err != nil {
 		return folder{}, err
@@ -100,6 +103,8 @@ func writeFolder(p prepared, d Deps, dir string) (folder, error) {
 		// repository.
 		env = append([]harness.EnvVar{{Name: project.HomeEnv, Value: p.pkg.Home}}, env...)
 	}
+	// The session finds its own row of `jitso fleet` by this id.
+	env = append(env, harness.EnvVar{Name: LaunchIDEnv, Value: p.id})
 	script, err := shell.RunScript(env, spec.Argv)
 	if err != nil {
 		return folder{}, err
@@ -110,7 +115,7 @@ func writeFolder(p prepared, d Deps, dir string) (folder, error) {
 		mode       os.FileMode
 	}
 	writes := []write{
-		{f.brief, BriefFile(p.card, SessionSkillNames(b.SkillsFirst), p.briefText, FieldsBlock(p.profile.Fields), card.Rules(string(p.args.Mode), b.Budget.Set)), 0o644},
+		{f.brief, BriefFile(p.card, SessionSkillNames(b.SkillsFirst), p.briefText, FieldsBlock(p.profile.Fields), card.Rules(string(p.args.Mode), b.Budget.Set, dir)), 0o644},
 		{in.MCPConfigPath, string(mcpJSON) + "\n", 0o644},
 		{filepath.Join(dir, FileCard), p.card + "\n", 0o644},
 	}

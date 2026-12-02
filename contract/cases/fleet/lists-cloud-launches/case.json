@@ -1,0 +1,50 @@
+{
+  "id": "fleet/lists-cloud-launches",
+  "title": "fleet lists a running cloud launch with state cloud and its url, in the table and in --json, and a closed one only with --all",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
+  ],
+  "orca": {
+    "listed": []
+  },
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-c10d\",\"parent\":null,\"root\":\"L20261113T142233-c10d\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"cloud-worker\",\"name\":\"cloudy\",\"role\":\"operator\",\"type\":\"explorer\",\"harness\":\"claude\",\"repo\":\"p\",\"permission\":\"auto\",\"session_id\":\"session_01TEST\",\"transcript_path\":null,\"cloud\":{\"session_id\":\"session_01TEST\",\"url\":\"https://claude.ai/code/session_01TEST\",\"branch\":\"main\",\"commit\":null,\"unpushed\":false},\"orca\":{\"run\":null,\"task\":null,\"terminal\":null,\"title\":\"cloudy [jitso:L20261113T142233-c10d]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "fleet"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^L20261113T142233-c10d\\s+cloudy\\s+operator/explorer\\s+claude\\s+cloud\\s+-\\s+-\\s+p\\s+https://claude\\.ai/code/session_01TEST$"
+          },
+          {
+            "contains": "jitso fleet: 1 cloud"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "fleet",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "contains": "\"state\": \"cloud\""
+          },
+          {
+            "contains": "\"url\": \"https://claude.ai/code/session_01TEST\""
+          }
+        ]
+      }
+    }
+  ]
+}

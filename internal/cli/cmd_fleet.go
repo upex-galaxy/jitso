@@ -2,6 +2,7 @@ package cli
 
 import (
 	"github.com/upex-galaxy/jitso/internal/fleet"
+	"github.com/upex-galaxy/jitso/internal/launch"
 	"github.com/upex-galaxy/jitso/internal/project"
 )
 
@@ -24,6 +25,7 @@ func init() {
 			if err != nil {
 				return err
 			}
+			opts.SelfID, opts.SelfHandle = ctx.Getenv(launch.LaunchIDEnv), ctx.Getenv("ORCA_TERMINAL_HANDLE")
 			root, err := ctx.HomeProject()
 			if err != nil {
 				return err

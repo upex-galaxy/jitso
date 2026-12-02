@@ -30,6 +30,17 @@ A flag whose next word starts with `--` has no value: `launch --build --dry-run`
 
 An `--mcp-exclude` name that is not exactly one of the build's MCP servers excludes nothing and prints one warning on stderr, for example `jitso: warning: --mcp-exclude "DBHUB" is not an MCP server of build sonnet-tester (did you mean "dbhub"?); nothing excluded`. The launch goes on.
 
+## In the cloud: `--cloud` and `--allow-unpushed`
+
+`jitso launch --cloud --build <id> --brief <file> --mode direct` runs the session as a Claude Code cloud session: it uses no CPU or memory of this machine and keeps running with the laptop closed. It is for a heavy job, not a default. What it needs and what it costs you:
+
+- **A pushed GitHub branch.** The cloud clones the pushed commit, not your folder. An unpushed or ahead branch is refused (exit 3) with the reason; push it yourself (JITSO never pushes) or pass `--allow-unpushed` to launch from the last pushed commit, and the card says so. `--allow-unpushed` without `--cloud` is a usage error. A detached HEAD, no remote or a remote that is not GitHub is refused too, and so is the whole check on a dry run.
+- **A build that can run there:** `harness: claude` and no `user:` skills or servers, `subagents`, `tools` or `agents_md: exclude`, and only `--mode direct` (no `--run`, no `--task`). Anything else is exit 2 and says which.
+- **Less than a local worker:** the build's model and effort are passed (the effort is not verified in the cloud), but the owner's settings, user skills, `mcp.json` and the guard do not reach it; only what is committed does. A project MCP server and a `cloud:` connector warn about that. Nothing comes back but git: the session works on the branch your brief names (else `jitso/<id>`) and ends with its report as its last message.
+- **No token or USD figure.** `jitso close` says so: the session counts against the plan's usage. `jitso close` cannot stop it either: archive it at claude.ai/code.
+
+The launch opens an Orca terminal only so `claude --cloud` has a TTY, reads the session address off its screen (up to 90 seconds; `JITSO_CLOUD_URL_TIMEOUT_S` changes it), closes the terminal and prints `cloud session: <url>`. If the address never shows, the launch is still registered with a null session id and a warning: look at claude.ai/code before launching again, a session may exist. To send a follow-up, `claude -p "<message>" --cloud <session id or address>` passes the guard; any other `claude --cloud` line is denied.
+
 ## Dry run first
 
 Example from a test fixture project (your builds, ids and numbers differ):
@@ -65,6 +76,8 @@ The target is the repository of `--repo`, or the one a `--worktree path:<folder>
 - `run.sh` exports `JITSO_PROJECT=<home>`, and the guard travels with it even when the target registers one. In that session every `jitso` command that reads builds or the registry works on home, and the guard blocks launches although the target has no `jitso/jitso.yaml`. `init`, `setup`, `install` and `doctor` still act on the folder they run in.
 - A launch from that session with no `--repo` goes to home: JITSO opens its terminal at home's primary checkout. Pass `--repo <target>` to stay in the target.
 
+
+A Claude Code worker sent into another repository also gets its own launch folder as an extra folder (`--add-dir`), so it can read its brief and write its report there; if it still cannot read it, its first prompt tells it to stop and say so in one line. Codex, OpenCode and Pi cannot be given that folder, and the launch prints a `cross-repo:` note saying so.
 ## Direct and fleet
 
 Direct (a human works with the worker):
@@ -89,7 +102,7 @@ In this order (read from the launch code, then seen with a fake Orca on a scratc
 
 1. Resolves the build and reads the brief. Any rejection stops here with exit 2; a failed brief check is only a warning. A `--worktree` that names a path (`path:<path>` or `id:<id>::<path>`) must be an absolute path of a worktree of the target repository (yours, unless it is another one), or the launch is rejected here, before anything is written. A selector with no path (a worktree name) is not checked here.
 2. Creates `.jitso/launches/<id>/` and writes into it `brief.md` (the card, the skills to load first, your brief, a `## Fields` block when you gave `--field` values, then JITSO's rules), `mcp.json`, `card.txt` and `run.sh`.
-3. Opens an Orca terminal titled `<name> [jitso:<id>]` running `run.sh`. The harness session is named `<name>` alone where the harness has a launch flag for one (`--name` for Claude Code and Pi; Codex and OpenCode have none for their interactive session). Right away, before it waits for anything, it checks the folder Orca reports for that terminal, on every launch, with or without the trust dialog: it must be a worktree of the target repository, and the path `--worktree` names when it names one. A wrong or unknown folder closes the terminal and rejects the launch (exit 2). Then it waits for the harness prompt and answers the trust dialog.
+3. Opens an Orca terminal (in the cloud mode above, only to give `claude --cloud` its TTY) titled `<name> [jitso:<id>]` running `run.sh`. The harness session is named `<name>` alone where the harness has a launch flag for one (`--name` for Claude Code and Pi; Codex and OpenCode have none for their interactive session). Right away, before it waits for anything, it checks the folder Orca reports for that terminal, on every launch, with or without the trust dialog: it must be a worktree of the target repository, and the path `--worktree` names when it names one. A wrong or unknown folder closes the terminal and rejects the launch (exit 2). Then it waits for the harness prompt and answers the trust dialog.
 4. In fleet mode, creates the Task from `brief.md` and adopts the terminal into the run.
 5. Appends the launch line to `.jitso/launches.jsonl` and prints the card.
 

@@ -208,6 +208,10 @@ type SpecInput struct {
 	// LaunchDir is the launch folder, .jitso/launches/<id>; Files of the Spec
 	// are written under it.
 	LaunchDir string
+	// LaunchDirAccess asks the adapter to give the session the launch folder
+	// as an extra readable and writable folder, for a session that runs in
+	// another repository. An adapter with no such flag ignores it.
+	LaunchDirAccess bool
 }
 
 // Subagent is one helper a session may call, from a subagent-tier build.

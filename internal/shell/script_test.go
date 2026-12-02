@@ -66,3 +66,14 @@ func TestTerminalTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestRunScriptCat(t *testing.T) {
+	got, err := RunScriptCat(nil, []string{"claude", "--cloud"}, "/a b/brief.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "#!/bin/sh\nexec 'claude' '--cloud' \"$(cat '/a b/brief.md')\"\n"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

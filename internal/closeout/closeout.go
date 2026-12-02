@@ -46,6 +46,16 @@ type Deps struct {
 	// Warn receives a warning that does not fail the close (an unreadable
 	// transcript); nil drops it.
 	Warn func(string)
+	// LoadPrices reads the owner's prices (catalog.LoadPrices); nil is the
+	// built-in table alone. An error stops a close that has something to end,
+	// before the terminal is touched.
+	LoadPrices func() (usage.Prices, error)
+}
+
+// appendFrom is the part of the file store that checks and writes under one
+// hold of the lock.
+type appendFrom interface {
+	AppendFrom(func(registryText []byte) registry.Record) error
 }
 
 // ParseArgs is the launch id of `jitso close <launch_id>`: exactly one
@@ -79,16 +89,32 @@ func Run(id string, d Deps) (string, error) {
 	if !ok {
 		return "", fail.Rejectedf("unknown launch %s", id)
 	}
+	if _, isCloud := l.Launch.Get("cloud"); isCloud {
+		return closeCloud(l, d)
+	}
 	handle, ok := l.Launch.String("orca.terminal")
 	if !ok {
 		return "", fail.Rejectedf("launch %s has no terminal handle", id)
 	}
 
 	var footer footerText
+	var prices usage.Prices
 	if !l.Ended() {
+		if d.LoadPrices != nil {
+			if prices, err = d.LoadPrices(); err != nil {
+				return "", err
+			}
+		}
 		if footer, err = readFooter(handle, d); err != nil {
 			return "", err
 		}
+		// Closing the terminal fires the session's SessionEnd hook; the marker
+		// tells it that this close writes the end event. It goes on any exit.
+		release, err := markClosing(d.StateDir, id)
+		if err != nil {
+			return "", err
+		}
+		defer release()
 	}
 	if err := d.Orca.CloseTerminal(handle); err != nil && !isStale(err) {
 		return "", err
@@ -106,14 +132,127 @@ func Run(id string, d Deps) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if err := record(l, footer, totals, d); err != nil {
+		var cost *registry.Cost
+		var estimate usage.Estimate
+		if totals != nil {
+			estimate = prices.Cost(*totals)
+			cost = &registry.Cost{AsOf: estimate.AsOf}
+			if estimate.Known() {
+				usd := estimate.USD
+				cost.USD = &usd
+			}
+		}
+		if err := record(l, footer, totals, cost, d); err != nil {
 			return "", err
 		}
 		if totals != nil {
-			line += "\n" + tokensLine(totals)
+			line += "\n" + tokensLine(totals) + "\n" + costLine(estimate)
+			if tree := treeLine(launches, l, cost); tree != "" {
+				line += "\n" + tree
+			}
 		}
 	}
 	return line, nil
+}
+
+// markClosing writes the closing marker of launch id and returns the function
+// that removes it.
+func markClosing(stateDir, id string) (func(), error) {
+	path := registry.ClosingPath(stateDir, id)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		return nil, err
+	}
+	return func() { _ = os.Remove(path) }, nil
+}
+
+// costLine is the estimate line: the amount and the date of the prices, or why
+// there is none.
+func costLine(e usage.Estimate) string {
+	switch {
+	case e.Known():
+		return fmt.Sprintf("cost: ~US$ %.2f estimated at API list prices of %s (not your plan's bill)", e.USD, e.AsOf)
+	case e.Missing != "":
+		return "cost: unknown (no price for " + e.Missing + ")"
+	}
+	return "cost: unknown (the transcript records no model)"
+}
+
+// treeLine is the line for the tree of launch l, "" when l is alone in its
+// tree or no ended launch has an estimate: the sum of the estimates of the
+// ended launches, l (just ended, with cost) included, and how many launches
+// are still running or ended without an estimate.
+func treeLine(launches []registry.Launch, l *registry.Launch, cost *registry.Cost) string {
+	root, _ := l.Launch.String("root")
+	if root == "" {
+		root = l.ID
+	}
+	sum, counted, running, without, members := 0.0, 0, 0, 0, 0
+	for i := range launches {
+		other := &launches[i]
+		if r, _ := other.Launch.String("root"); r != root && other.ID != root {
+			continue
+		}
+		members++
+		switch {
+		case other.ID == l.ID:
+			if cost != nil && cost.USD != nil {
+				sum += *cost.USD
+				counted++
+			} else {
+				without++
+			}
+		case !other.Ended():
+			running++
+		default:
+			if usd, ok := other.End.Number("tokens.usd_estimate"); ok {
+				sum += usd
+				counted++
+			} else {
+				without++
+			}
+		}
+	}
+	if members < 2 || counted == 0 {
+		return ""
+	}
+	noun := "launches"
+	if counted == 1 {
+		noun = "launch"
+	}
+	line := fmt.Sprintf("tree %s: ~US$ %.2f over %d ended %s", root, sum, counted, noun)
+	var notes []string
+	if running > 0 {
+		notes = append(notes, fmt.Sprintf("%d still running", running))
+	}
+	if without > 0 {
+		notes = append(notes, fmt.Sprintf("%d without an estimate", without))
+	}
+	if len(notes) > 0 {
+		line += " (" + strings.Join(notes, ", ") + ")"
+	}
+	return line
+}
+
+// closeCloud ends a cloud launch. It has no terminal and no transcript on this
+// machine, so nothing is read or closed: the end event has null tokens, and
+// the text says that only claude.ai/code stops the session and that its cost
+// is not a figure jitso can read.
+func closeCloud(l *registry.Launch, d Deps) (string, error) {
+	where := "cloud session, address not captured"
+	if url, ok := l.Launch.String("cloud.url"); ok && url != "" {
+		where = "cloud session " + url
+	}
+	line := "jitso: closed " + l.ID + " (" + where + "); jitso cannot stop a cloud session: archive it at claude.ai/code"
+	if l.Ended() {
+		return line, nil
+	}
+	if err := record(l, footerText{}, nil, nil, d); err != nil {
+		return "", err
+	}
+	return line + "\ncost: not available for a cloud session (it counts against the plan's usage)", nil
 }
 
 func tokensLine(t *usage.Totals) string {
@@ -191,7 +330,7 @@ func readFooter(handle string, d Deps) (footerText, error) {
 
 // record saves the footer and appends the end event, once the terminal is
 // confirmed gone. A launch with no footer still ends, with footer_path null.
-func record(l *registry.Launch, footer footerText, totals *usage.Totals, d Deps) error {
+func record(l *registry.Launch, footer footerText, totals *usage.Totals, cost *registry.Cost, d Deps) error {
 	folder := filepath.Join(d.StateDir, "launches", l.ID)
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return err
@@ -205,15 +344,37 @@ func record(l *registry.Launch, footer footerText, totals *usage.Totals, d Deps)
 		footerPath = &path
 	}
 	ended := d.Now()
-	return d.Store.Append(&registry.EndEvent{
+	reportPath := ""
+	if p := filepath.Join(folder, "report.md"); isFile(p) {
+		reportPath = p
+	}
+	end := &registry.EndEvent{
+		ReportPath:      reportPath,
 		ID:              l.ID,
 		TS:              jsonx.Time(ended),
 		Source:          "jitso_close",
 		OutcomeReported: "none",
 		FooterPath:      footerPath,
 		DurationS:       seconds(l.Launch, ended),
-		Tokens:          &registry.Tokens{Totals: totals},
-	})
+		Tokens:          &registry.Tokens{Totals: totals, Cost: cost},
+	}
+	// Read again under the lock: an end event that landed since close read the
+	// registry (a worker_done, a hook of a crashed close's stale marker) wins,
+	// and close writes none, so the log never holds two.
+	if store, ok := d.Store.(appendFrom); ok {
+		return store.AppendFrom(func(text []byte) registry.Record {
+			if now, found := registry.Find(registry.Fold(registry.Parse(text)), l.ID); found && now.Ended() {
+				return nil
+			}
+			return end
+		})
+	}
+	return d.Store.Append(end)
+}
+
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
 }
 
 func isStale(err error) bool {

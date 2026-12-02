@@ -73,7 +73,7 @@
             "--name",
             "user-skill-worker",
             {
-              "regex": "^Read .+/brief\\.md and follow it exactly\\.\\nROUTE-SCOPE: none$"
+              "regex": "^Read .+/brief\\.md and follow it exactly\\. If you cannot read it, stop and say so in one line\\.\\nROUTE-SCOPE: none$"
             }
           ],
           "argv_count": {

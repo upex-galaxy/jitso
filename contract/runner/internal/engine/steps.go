@@ -26,6 +26,7 @@ var stepKinds = map[string]func(*spec.Action) Step{
 	expect.KindWrite:       func(a *spec.Action) Step { return writeStep{a} },
 	expect.KindGitWorktree: func(a *spec.Action) Step { return worktreeStep{a} },
 	expect.KindGitInit:     func(a *spec.Action) Step { return gitInitStep{a} },
+	expect.KindGit:         func(a *spec.Action) Step { return gitStep{a} },
 }
 
 // runProcessStep is the part run, hook and exec share.
@@ -141,6 +142,19 @@ func (s worktreeStep) Execute(sb *sandbox.Sandbox, _ impl.Implementation, res *S
 	}
 	res.Elapsed = time.Since(start)
 	return &expect.Observation{Kind: expect.KindGitWorktree, Elapsed: res.Elapsed}, nil
+}
+
+// --- git: one git command ---
+
+type gitStep struct{ a *spec.Action }
+
+func (s gitStep) Execute(sb *sandbox.Sandbox, _ impl.Implementation, res *StepResult) (*expect.Observation, error) {
+	start := time.Now()
+	if err := sb.RunGit(s.a.GitCwd, s.a.GitArgs); err != nil {
+		return nil, err
+	}
+	res.Elapsed = time.Since(start)
+	return &expect.Observation{Kind: expect.KindGit, Elapsed: res.Elapsed}, nil
 }
 
 // --- git_init: a nested git checkout inside the project or HOME ---

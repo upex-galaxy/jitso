@@ -1,0 +1,74 @@
+{
+  "id": "build/draft/unknown-key-is-rejected-with-a-hint",
+  "title": "a draft with a key the schema does not know is rejected, naming the key and the nearest known one when there is one",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (unknown build keys)"
+  ],
+  "intent": "A draft that writes `skills:` instead of `skills_first:` used to validate and then launch with skill none. In a draft an unknown key is a problem: alias table first (skills, skill to skills_first; servers to mcp), then the nearest known key within edit distance 2, else no hint. Every problem is reported, in document order.",
+  "steps": [
+    {
+      "run": [
+        "build",
+        "draft",
+        "-"
+      ],
+      "stdin": "id: typo\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo.\nharness: claude\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\ntools: [Read, Glob, Grep]\nmcp: []\nrequires: []\nskills: [sprint-testing]\nmodle: x\ncolour: red\n",
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: draft stdin is invalid: model is missing; unknown key \"skills\" (did you mean \"skills_first\"?); unknown key \"modle\" (did you mean \"model\"?); unknown key \"colour\"\n"
+          }
+        ],
+        "files": [
+          {
+            "path": ".jitso/drafts",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "build",
+        "draft",
+        "-"
+      ],
+      "stdin": "id: typo2\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\ntools: [Read, Glob, Grep]\nmcp: []\nrequires: []\nservers: [dbhub]\nskill: [sprint-testing]\n",
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: draft stdin is invalid: unknown key \"servers\" (did you mean \"mcp\"?); unknown key \"skill\" (did you mean \"skills_first\"?)\n"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "build",
+        "draft",
+        "-"
+      ],
+      "stdin": "id: clean\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\ntools: [Read, Glob, Grep]\nmcp: []\nrequires: []\n",
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "stdout": [
+          {
+            "contains": "drafted clean:"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "close/invalid-prices-block-exits-3",
+  "title": "an invalid prices block in ~/.jitso/jitso.yaml is exit 3 with the problem, before the terminal is touched and with no end event",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (USD estimate in close)"
+  ],
+  "for_each": {
+    "vars": [
+      "text",
+      "problem"
+    ],
+    "ids": [
+      "not-a-mapping",
+      "entry-not-a-mapping",
+      "missing-output",
+      "unknown-key",
+      "negative",
+      "not-a-number",
+      "bad-date"
+    ],
+    "rows": [
+      [
+        "prices: [a]",
+        "prices must be a mapping of model id prefix to a price mapping"
+      ],
+      [
+        "prices:\n  claude-haiku: 3",
+        "prices.claude-haiku must be a mapping with input and output"
+      ],
+      [
+        "prices:\n  claude-haiku: { input: 1 }",
+        "prices.claude-haiku must give input and output"
+      ],
+      [
+        "prices:\n  claude-haiku: { input: 1, output: 1, fast: 2 }",
+        "prices.claude-haiku has an unknown key fast (use input, output, cache_read, cache_write_5m, cache_write_1h)"
+      ],
+      [
+        "prices:\n  claude-haiku: { input: -1, output: 1 }",
+        "prices.claude-haiku.input must be a number of at least 0"
+      ],
+      [
+        "prices:\n  claude-haiku: { input: abc, output: 1 }",
+        "prices.claude-haiku.input must be a number of at least 0"
+      ],
+      [
+        "prices_as_of: last week\nprices:\n  claude-haiku: { input: 1, output: 1 }",
+        "prices_as_of must be a date written YYYY-MM-DD"
+      ]
+    ]
+  },
+  "home": {
+    "files": {
+      "t/s.jsonl": {
+        "from": "transcript.jsonl"
+      },
+      ".jitso/jitso.yaml": "version: 1\n{{text}}\n"
+    }
+  },
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":\"{{HOME}}/t/s.jsonl\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "close",
+        "L20261113T142233-a3f9"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "jitso: ~/.jitso/jitso.yaml is invalid: {{problem}}\n"
+          }
+        ],
+        "registry": {
+          "count": 1
+        },
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    }
+  ]
+}

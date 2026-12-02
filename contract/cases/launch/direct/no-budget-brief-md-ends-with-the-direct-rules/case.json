@@ -47,7 +47,7 @@
               "Load first"
             ],
             "regex": [
-              "\\n\\n## JITSO rules\\nStart other agent sessions only with the card's `launch:` line\\.\\nLoad the card's skills before any other work\\. You may ask the human\\.\\nNever hand-edit `\\.jitso/launches\\.jsonl` or `\\.jitso/launches/`\\.\\nFind another session with `jitso fleet` \\(read only\\)[^\\n]*\\n[^\\n]*`SendMessage`[^\\n]*\\n[^\\n]*`orca orchestration reply[^\\n]*\\n$"
+              "\\n\\n## JITSO rules\\nStart other agent sessions only with the card's `launch:` line\\.\\nLoad the card's skills before any other work\\. You may ask the human\\. Write your final report to `[^`\\n]+/report\\.md` and say its path in your last message\\.\\nNever hand-edit `\\.jitso/launches\\.jsonl` or `\\.jitso/launches/`, except `report\\.md` in your own launch folder\\.\\nFind another session with `jitso fleet` \\(read only\\)[^\\n]*\\n[^\\n]*`SendMessage`[^\\n]*\\n[^\\n]*`orca orchestration reply[^\\n]*\\n$"
             ]
           }
         ],

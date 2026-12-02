@@ -61,10 +61,31 @@ func runBuildValidate(ctx *Context, args []string) error {
 	for _, l := range lines {
 		ctx.Println(l)
 	}
+	for _, f := range reported(res, id) {
+		for _, w := range f.Warnings() {
+			ctx.Warn(w)
+		}
+	}
 	if invalid > 0 {
 		return fail.Status(fail.CodeRejected)
 	}
 	return nil
+}
+
+// reported are the files validateReport lists: every file, or with an id the
+// winner of that id and the files it shadows.
+func reported(res *catalog.Result, id string) []*catalog.File {
+	if id == "" {
+		return res.Files
+	}
+	winner := res.Winner(id)
+	var out []*catalog.File
+	for _, f := range res.Files {
+		if f == winner || (winner != nil && f.ShadowedBy == winner) {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // validateReport is the output of `build validate`: the lines to print and

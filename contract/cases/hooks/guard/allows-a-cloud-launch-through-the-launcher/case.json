@@ -1,0 +1,23 @@
+{
+  "id": "hooks/guard/allows-a-cloud-launch-through-the-launcher",
+  "title": "the launcher line with --cloud and --allow-unpushed is a launch like any other and passes the guard",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
+  ],
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "{{JITSO}} launch --cloud --build cloud-worker --brief .jitso/briefs/b.md --mode direct --allow-unpushed"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "decision": "none"
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "close/cloud-launch-ends-without-a-terminal",
+  "title": "closing a cloud launch ends it in the registry without touching Orca, and says that only claude.ai/code can stop the session and that there is no cost to read",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-c10d\",\"parent\":null,\"root\":\"L20261113T142233-c10d\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"cloud-worker\",\"name\":\"cloudy\",\"role\":\"operator\",\"type\":\"explorer\",\"harness\":\"claude\",\"repo\":\"p\",\"permission\":\"auto\",\"session_id\":\"session_01TEST\",\"transcript_path\":null,\"cloud\":{\"session_id\":\"session_01TEST\",\"url\":\"https://claude.ai/code/session_01TEST\",\"branch\":\"main\",\"commit\":null,\"unpushed\":false},\"orca\":{\"run\":null,\"task\":null,\"terminal\":null,\"title\":\"cloudy [jitso:L20261113T142233-c10d]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "close",
+        "L20261113T142233-c10d"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "equals": "jitso: closed L20261113T142233-c10d (cloud session https://claude.ai/code/session_01TEST); jitso cannot stop a cloud session: archive it at claude.ai/code\ncost: not available for a cloud session (it counts against the plan's usage)\n"
+          }
+        ],
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 2,
+          "events": [
+            {
+              "at": 1,
+              "event": "end",
+              "fields": {
+                "source": "jitso_close",
+                "outcome_reported": "none",
+                "tokens": null,
+                "footer_path": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "run": [
+        "close",
+        "L20261113T142233-c10d"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "equals": "jitso: closed L20261113T142233-c10d (cloud session https://claude.ai/code/session_01TEST); jitso cannot stop a cloud session: archive it at claude.ai/code\n"
+          }
+        ],
+        "registry": {
+          "count": 2
+        }
+      }
+    }
+  ]
+}

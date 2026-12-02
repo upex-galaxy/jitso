@@ -321,9 +321,9 @@ func scopedSkillProblem(item string, cfg Config) string {
 		return `skill "` + item + `" is not in the user allowlist (` + UserConfigDisplay + `)`
 	case !u.hasSkill(name):
 		return `user skill "` + name + `" has no SKILL.md under ` + UserSkillsDisplay + "/" + name
-	case cfg.OwnsSkill(name):
-		return `user skill "` + name + `" has the name of a project skill`
 	}
+	// A user skill with the name of a project skill is not a problem: the
+	// session loads the project's, with a warning (shadowedSkills).
 	return ""
 }
 

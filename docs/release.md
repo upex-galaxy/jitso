@@ -52,6 +52,7 @@ These steps run on this machine and change nothing outside the repository and yo
 8. The toolchain pin `GO_VERSION` in the workflow matches the toolchain you verified with (`go version`), and `go.mod` says what you intend: its `go` line is a language version, not a toolchain.
 9. **OWNER-GATED** The contract suite has to pass on Linux at least once before the first tag. Once `ci.yml` is on `main`, its green run on the commit you tag is that proof (section 9). A container or a VM is the owner's call, since it may mean a download. The first tag would otherwise be the suite's first Linux run.
 10. Release notes: the workflow asks GitHub to generate them. Read them after the release, and say in the notes which earlier version to skip when one is bad.
+11. Refresh the price table of `jitso close`: read the Anthropic pricing page, update the models and the `AsOf` date of `internal/usage/prices.go`, and run `go test ./internal/usage`. `jitso doctor` only names the date (it never warns on its age), so this step is the one guard.
 
 ## 4. Publishing, in order
 

@@ -51,6 +51,11 @@ func runBuildList(ctx *Context, args []string) error {
 	for _, s := range cat.Skipped {
 		ctx.Warn(s.Warning())
 	}
+	for _, b := range cat.Launchable() {
+		for _, w := range b.Warnings {
+			ctx.Warn(w)
+		}
+	}
 	ctx.Println(cat.List())
 	return nil
 }

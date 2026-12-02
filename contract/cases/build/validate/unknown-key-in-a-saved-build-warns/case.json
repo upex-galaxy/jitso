@@ -1,0 +1,88 @@
+{
+  "id": "build/validate/unknown-key-in-a-saved-build-warns",
+  "title": "a saved build that carries an unknown key stays valid and launchable: validate, list and launch each print one stderr warning per unknown key, never a refusal",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (unknown build keys; before it success was an ignored key)"
+  ],
+  "intent": "Rejecting unknown keys in saved builds would make every command exit 3 on projects that already carry extra keys, so a saved build only warns. The old case pinned silence for the removed `success` key; it is now the warning. A draft with the same key is rejected (build/draft/unknown-key-is-rejected-with-a-hint).",
+  "project": {
+    "files": {
+      "jitso/builds/withsuccess.yaml": {
+        "from": "withsuccess.yaml"
+      },
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "build",
+        "validate",
+        "withsuccess"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "equals": "ok withsuccess repo jitso/builds/withsuccess.yaml\nchecked 1 builds: 1 ok, 0 invalid\n"
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "jitso: warning: build jitso/builds/withsuccess.yaml has an unknown key \"success\"; it is ignored\njitso: warning: build jitso/builds/withsuccess.yaml has an unknown key \"skills\" (did you mean \"skills_first\"?); it is ignored\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    },
+    {
+      "run": [
+        "build",
+        "list"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "contains": "withsuccess"
+          }
+        ],
+        "stderr": [
+          {
+            "contains": "jitso: warning: build jitso/builds/withsuccess.yaml has an unknown key \"success\"; it is ignored\n"
+          },
+          {
+            "contains": "jitso: warning: build jitso/builds/withsuccess.yaml has an unknown key \"skills\" (did you mean \"skills_first\"?); it is ignored\n"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "withsuccess",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "equals": "jitso: warning: build jitso/builds/withsuccess.yaml has an unknown key \"success\"; it is ignored\njitso: warning: build jitso/builds/withsuccess.yaml has an unknown key \"skills\" (did you mean \"skills_first\"?); it is ignored\n"
+          }
+        ],
+        "stdout": [
+          {
+            "contains": "dry run: nothing was written"
+          }
+        ]
+      }
+    }
+  ]
+}

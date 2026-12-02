@@ -1,0 +1,91 @@
+{
+  "id": "launch/cloud-session/non-github-remote-exits-3",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n",
+      ".jitso/drafts/cloud-worker.yaml": "# A draft a cloud case writes.\nid: cloud-worker\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\n"
+    }
+  },
+  "orca": {
+    "screens": [
+      "Created cloud session\nView: https://claude.ai/code/session_01TEST"
+    ]
+  },
+  "title": "a remote that is not GitHub is refused: the cloud would upload a bundle of the whole history",
+  "steps": [
+    {
+      "git": {
+        "args": [
+          "symbolic-ref",
+          "HEAD",
+          "refs/heads/main"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "--allow-empty",
+          "--no-verify",
+          "-q",
+          "-m",
+          "first"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "remote",
+          "add",
+          "origin",
+          "https://git.example.invalid/x/y"
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "cloud-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "env": {
+        "JITSO_CLOUD_URL_TIMEOUT_S": "1"
+      },
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "jitso: --cloud needs a GitHub remote: origin of {{PROJECT}} is https://git.example.invalid/x/y; the cloud clones from GitHub, and a repository without one is uploaded as a bundle of its whole history, which JITSO does not launch\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

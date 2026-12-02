@@ -76,7 +76,13 @@ func EndLaunch(store *registry.FileStore, sessionID string, now time.Time) error
 		return nil
 	}
 	return store.AppendFrom(func(data []byte) registry.Record {
-		if end := EndedBy(data, sessionID, now); end != nil {
+		end := EndedBy(data, sessionID, now)
+		// jitso close is closing this launch's terminal: that is what fired
+		// this hook, and close writes the end event.
+		if end != nil && registry.CloseInProgress(store.Dir, end.ID, now) {
+			return nil
+		}
+		if end != nil {
 			return end
 		}
 		return nil

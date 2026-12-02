@@ -63,7 +63,7 @@ func SupportProblems(b *catalog.Build, a harness.Adapter) []string {
 	}
 	if s.PackageFlag == "" {
 		for _, item := range b.SkillsFirst {
-			if _, ok := catalog.UserName(item); ok {
+			if _, ok := catalog.UserName(item); ok && !b.ShadowedSkill(item) {
 				problems = append(problems, h+` cannot load the user skill "`+item+`" from the launch package`)
 			}
 		}

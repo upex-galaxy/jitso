@@ -1,0 +1,452 @@
+{
+  "id": "launch/cloud-session/refusals",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n",
+      ".jitso/drafts/c-codex.yaml": "# A draft a cloud case writes.\nid: c-codex\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: codex\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\n",
+      ".jitso/drafts/c-user.yaml": "# A draft a cloud case writes.\nid: c-user\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\nskills_first: ['user:humanizer']\n",
+      ".jitso/drafts/c-server.yaml": "# A draft a cloud case writes.\nid: c-server\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\nmcp: ['user:engram']\n",
+      ".jitso/drafts/c-sub.yaml": "# A draft subagent.\nid: c-sub\ntier: subagent\ndescription: A helper.\nprompt: Help.\nmodel: claude-haiku-5-5\neffort: low\n",
+      ".jitso/drafts/c-subagents.yaml": "# A draft a cloud case writes.\nid: c-subagents\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\nsubagents: [c-sub]\n",
+      ".jitso/drafts/c-tools.yaml": "# A draft a cloud case writes.\nid: c-tools\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\ntools: [Read, Glob]\n",
+      ".jitso/drafts/c-agentsmd.yaml": "# A draft a cloud case writes.\nid: c-agentsmd\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\nagents_md: exclude\n",
+      ".jitso/drafts/c-all.yaml": "# A draft a cloud case writes.\nid: c-all\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\nskills_first: ['user:humanizer']\nmcp: ['user:engram']\ntools: [Read]\nagents_md: exclude\n"
+    }
+  },
+  "orca": {
+    "screens": [
+      "Created cloud session\nView: https://claude.ai/code/session_01TEST"
+    ]
+  },
+  "title": "--cloud is refused, exit 2 and nothing written, for every launch the cloud cannot honor: fleet mode, --run and --task, --allow-unpushed alone, another harness, user skills and servers, subagents, tools and agents_md: exclude",
+  "home": {
+    "files": {
+      ".claude/skills/humanizer/SKILL.md": "---\nname: humanizer\ndescription: A user skill.\n---\n",
+      ".claude.json": "{\"mcpServers\":{\"engram\":{\"command\":\"engram-cmd\"}}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--mode",
+        "fleet",
+        "--run",
+        "run_1"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud launches only in direct mode: a fleet worker needs an Orca terminal\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--run",
+        "run_1"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud does not take --run or --task\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--task",
+        "t1"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud does not take --run or --task\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "cloud-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--allow-unpushed",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --allow-unpushed needs --cloud\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "c-codex",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud needs a build that runs in Claude Code: build \"c-codex\" has harness codex\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "c-user",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud cannot carry build \"c-user\": user skill \"user:humanizer\" lives on this machine\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "c-server",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud cannot carry build \"c-server\": user mcp server \"user:engram\" lives on this machine\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "c-subagents",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud cannot carry build \"c-subagents\": subagents reach claude through a flag the cloud drops\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "c-tools",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud cannot carry build \"c-tools\": tools reach claude through a flag the cloud drops\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "c-agentsmd",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud cannot carry build \"c-agentsmd\": agents_md: exclude reaches claude through a variable the cloud drops\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--build",
+        "c-all",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: --cloud cannot carry build \"c-all\": user skill \"user:humanizer\" lives on this machine; user mcp server \"user:engram\" lives on this machine; tools reach claude through a flag the cloud drops; agents_md: exclude reaches claude through a variable the cloud drops\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

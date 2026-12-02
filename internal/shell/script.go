@@ -51,6 +51,22 @@ func RunScript(env []harness.EnvVar, argv []string) (string, error) {
 	return b.String(), nil
 }
 
+// RunScriptCat is RunScript whose last word is the text of the file catPath,
+// written as "$(cat '<path>')": a long text the launcher keeps out of its own
+// argv and out of the registry, which only the shell reads. The words before
+// it are quoted like RunScript's.
+func RunScriptCat(env []harness.EnvVar, argv []string, catPath string) (string, error) {
+	script, err := RunScript(env, argv)
+	if err != nil {
+		return "", err
+	}
+	quoted, err := Quote(catPath)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(script, "\n") + ` "$(cat ` + quoted + `)"` + "\n", nil
+}
+
 // CommandFor is the --command value of `orca terminal create`: the absolute
 // run.sh path as one quoted word.
 func CommandFor(runSh string) (string, error) {

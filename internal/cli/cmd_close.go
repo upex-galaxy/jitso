@@ -3,7 +3,9 @@ package cli
 import (
 	"time"
 
+	"github.com/upex-galaxy/jitso/internal/catalog"
 	"github.com/upex-galaxy/jitso/internal/closeout"
+	"github.com/upex-galaxy/jitso/internal/usage"
 )
 
 // lifecycleNow is the clock of close and reap: the context's, or the
@@ -46,6 +48,9 @@ func init() {
 				Orca:     ctx.Orca(),
 				Now:      lifecycleNow(ctx),
 				Warn:     ctx.Warn,
+				LoadPrices: func() (usage.Prices, error) {
+					return catalog.LoadPrices(ctx.Home())
+				},
 			})
 			if err != nil {
 				return err

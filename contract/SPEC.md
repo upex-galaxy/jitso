@@ -156,7 +156,7 @@ The knobs travel in the scenario file (`JITSO_CONTRACT_SCENARIO`, key `claude`),
 
 `steps` run in order; a failed expectation stops the case (later steps are reported as not run). Every expectation of the failing step is still evaluated and reported.
 
-A step holds exactly one of `run`, `hook`, `exec`, `write`, `git_worktree`, `git_init`, and only the keys of its kind:
+A step holds exactly one of `run`, `hook`, `exec`, `write`, `git_worktree`, `git_init`, `git`, and only the keys of its kind:
 
 | Kind | Keys |
 |---|---|
@@ -166,6 +166,7 @@ A step holds exactly one of `run`, `hook`, `exec`, `write`, `git_worktree`, `git
 | `write` | `write`, `expect` |
 | `git_worktree` | `git_worktree`, `expect` |
 | `git_init` | `git_init`, `expect` |
+| `git` | `git`, `expect` |
 
 `env` is an object of strings, applied over the sandbox environment. `capture` maps a placeholder name (not a built-in, not a `for_each` var) to `{"from": <source>, "regex": "re", "group": n}`; `group` defaults to `1` when the regex has a group, else `0`. The source, read after the step ran, is one of:
 
@@ -235,6 +236,14 @@ Creates a second, independent git repository inside the sandbox, so a case pins 
 These are runner errors, never expectation failures: a path that already holds a `.git` (the project dir itself included), a path that lies outside the project dir and HOME once its symlinks are resolved (a symlinked parent that leads out counts), and a git failure. A relative `path` that leaves the project dir by its text (`..`) is a load error, like any other bad shape of the step (a missing or empty `path`, an unknown key).
 
 Only the expectations `files`, `registry`, `orca_calls` and `elapsed_ms_lt` apply; any other key is a load error (section 7).
+
+### 6.7 `git`: one git command
+
+```json
+{ "git": { "args": ["commit", "--allow-empty", "-q", "-m", "x"], "cwd": "." }, "expect": { "files": [ { "path": ".git" } ] } }
+```
+
+Runs `git <args>` in `cwd` (a folder relative to the project dir, default the project dir, or an absolute placeholder path such as `{{HOME}}/remote`), so a case can build the repository state a command inspects: a commit, a branch, a bare remote, a remote URL and an `insteadOf` rewrite that points a GitHub URL at a local bare repository, a push, a detached HEAD. `args` is a non-empty list of strings. The step runs with the sandbox environment plus the runner-controlled settings of 6.5 (the author and committer `jitso-contract <contract@example.invalid>`, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null`, `commit.gpgsign=false`, `core.hooksPath=/dev/null`); the folder must lie inside the project dir or HOME once its symlinks are resolved, and a git failure is a runner error, never an expectation failure. A relative `cwd` that leaves the project dir by its text is a load error. Only the expectations `files`, `registry`, `orca_calls` and `elapsed_ms_lt` apply, as for `git_init`.
 
 ## 7. Expectations
 

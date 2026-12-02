@@ -122,3 +122,44 @@ func TestEndLaunchWritesOneLineAndNoLock(t *testing.T) {
 		t.Errorf("the lock was left behind: %v", err)
 	}
 }
+
+func TestEndLaunchWaitsForAClosingMarker(t *testing.T) {
+	now := time.Date(2026, 11, 13, 14, 30, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		name string
+		age  time.Duration
+		want int
+	}{
+		{"a fresh marker: close writes the end", 10 * time.Second, 1},
+		{"a stale marker is a crashed close's: the hook writes the end", 3 * time.Minute, 2},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), ".jitso")
+			store := registry.NewFileStore(dir)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(store.Path(), []byte(launchLine+"\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			marker := registry.ClosingPath(dir, "L20261113T142233-a3f9")
+			if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(marker, nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			mtime := now.Add(-tt.age)
+			if err := os.Chtimes(marker, mtime, mtime); err != nil {
+				t.Fatal(err)
+			}
+			if err := EndLaunch(store, "sess-1", now); err != nil {
+				t.Fatal(err)
+			}
+			data, _ := os.ReadFile(store.Path())
+			if got := strings.Count(strings.TrimSpace(string(data)), "\n") + 1; got != tt.want {
+				t.Errorf("registry lines = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}

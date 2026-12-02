@@ -166,8 +166,15 @@ func Argv(in harness.SpecInput) ([]string, error) {
 	}
 	argv = append(argv, "--mcp-config", in.MCPConfigPath)
 	// --add-dir is variadic: the flag that follows it ends its list.
+	var dirs []string
 	if in.PackageDir != "" {
-		argv = append(argv, "--add-dir", in.PackageDir)
+		dirs = append(dirs, in.PackageDir)
+	}
+	if in.LaunchDirAccess {
+		dirs = append(dirs, in.LaunchDir)
+	}
+	if len(dirs) > 0 {
+		argv = append(argv, append([]string{"--add-dir"}, dirs...)...)
 	}
 	argv = append(argv,
 		"--model", in.Model,
@@ -193,6 +200,14 @@ func Argv(in harness.SpecInput) ([]string, error) {
 		argv = append(argv, in.InitialPrompt)
 	}
 	return argv, nil
+}
+
+// CloudArgv is the argv of a cloud launch without its last word, the
+// description: the model and the effort travel (measured to reach the cloud
+// session), --permission-mode auto goes before --cloud, and nothing of the
+// local setup is passed because the cloud session reads none of it.
+func CloudArgv(model, effort string) []string {
+	return []string{"claude", "--model", model, "--effort", effort, "--permission-mode", "auto", "--cloud"}
 }
 
 // MCPConfig is harness.CopyServers: the strict MCP file of a launch.

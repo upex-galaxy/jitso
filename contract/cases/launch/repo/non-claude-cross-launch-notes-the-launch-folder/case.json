@@ -1,0 +1,82 @@
+{
+  "id": "launch/repo/non-claude-cross-launch-notes-the-launch-folder",
+  "title": "a dry run into another repository with a harness that cannot take the launch folder prints one note saying so; a Claude launch prints none",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (G-20261130-7)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n",
+      ".jitso/drafts/t-codex.yaml": "id: t-codex\nrole: operator\ntype: explorer\ndescription: Work in the target repository.\nharness: codex\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\n",
+      ".jitso/drafts/t-claude.yaml": "id: t-claude\nrole: operator\ntype: explorer\ndescription: Work in the target repository.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\n"
+    }
+  },
+  "orca": {
+    "responses": {
+      "repo list": {
+        "repos": [
+          {
+            "id": "r0",
+            "path": "{{PROJECT}}"
+          },
+          {
+            "id": "r1",
+            "path": "{{HOME}}/target"
+          }
+        ]
+      }
+    },
+    "cwd": "{{HOME}}/target"
+  },
+  "steps": [
+    {
+      "git_init": {
+        "path": "{{HOME}}/target"
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "t-codex",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--repo",
+        "{{HOME}}/target",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "contains": "\ncross-repo: codex cannot be given the launch folder, so the session may not be able to read its brief or write its report there\n"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "t-claude",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--repo",
+        "{{HOME}}/target",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "not_contains": "cross-repo:"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "hooks/guard/session-end-skips-while-close-runs",
+  "title": "SessionEnd writes nothing while jitso close holds a closing marker in the launch folder, so close writes the one end event",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (double end event)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"session_id\":\"sess-1\"}\n",
+      ".jitso/launches/L20261113T142233-a3f9/closing": ""
+    }
+  },
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "SessionEnd",
+        "session_id": "sess-1",
+        "reason": "other",
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "registry": {
+          "count": 1
+        },
+        "files": [
+          {
+            "path": ".jitso/launches/L20261113T142233-a3f9/closing",
+            "exists": true
+          }
+        ]
+      }
+    }
+  ]
+}

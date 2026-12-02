@@ -1,0 +1,50 @@
+{
+  "id": "card/rules/communication-uses-the-handle-variable",
+  "title": "the communication lines send with --from \"$ORCA_TERMINAL_HANDLE\" and tell the session that this variable is its handle",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (rules texts and argv)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})",
+          "group": 1
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/brief.md",
+            "contains": [
+              "`orca orchestration send --to <handle> --from \"$ORCA_TERMINAL_HANDLE\" --subject <s> --body <b>`",
+              "Your handle is `$ORCA_TERMINAL_HANDLE` (echo it once to put it in a message): put it and your session name in every message, so the peer can answer with `orca orchestration reply --id <msg_id> --body <b>`.\n"
+            ],
+            "not_contains": [
+              "<your handle>"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

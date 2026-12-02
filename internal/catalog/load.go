@@ -59,6 +59,15 @@ func (s Skipped) Warning() string {
 	return "jitso: warning: skipped build " + string(s.Layer) + " " + s.Display + ": " + strings.Join(s.Problems, "; ")
 }
 
+// BuildWarnings are the warnings of every build of the catalog, in catalog order.
+func (c *Catalog) BuildWarnings() []string {
+	var out []string
+	for _, b := range c.Builds {
+		out = append(out, b.Warnings...)
+	}
+	return out
+}
+
 // Find is the build with the given id: the file of the nearest layer that has
 // it. An id whose nearest file is invalid here has no build (see Invalid).
 func (c *Catalog) Find(id string) (*Build, bool) {

@@ -14,7 +14,6 @@
     "ids": [
       "skill-not-allowlisted",
       "skill-without-skill-md",
-      "skill-named-like-a-project-skill",
       "skill-unknown-scope",
       "skill-cloud-scope",
       "mcp-not-allowlisted",
@@ -33,11 +32,6 @@
         "skills_first",
         "user:nofile",
         "user skill \"nofile\" has no SKILL.md under ~/.claude/skills/nofile"
-      ],
-      [
-        "skills_first",
-        "user:sprint-testing",
-        "user skill \"sprint-testing\" has the name of a project skill"
       ],
       [
         "skills_first",

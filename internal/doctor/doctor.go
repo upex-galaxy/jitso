@@ -221,6 +221,7 @@ func Run(p Ports) []Line {
 		add(checkInstructions(p, root))
 	}
 	add(checkInstructionsUser(p))
+	add(checkPrices(p)...)
 	return lines
 }
 

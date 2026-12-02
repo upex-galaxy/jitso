@@ -39,9 +39,32 @@ type File struct {
 	// an id and for a file without an id.
 	ShadowedBy *File
 
+	// unknown are the keys of a saved build that the schema does not know (in a
+	// draft they are Problems); shadowed are its user skills that a project
+	// skill shadows. Warnings turns both into stderr lines.
+	unknown  []UnknownKey
+	shadowed []string
+
 	// loadProblems is the number of leading Problems that come from decoding
 	// and ValidateBuild; Load reports those of the project's files first.
 	loadProblems int
+}
+
+// Warnings are the stderr lines for what is wrong with the file without
+// making it invalid: an unknown key of a saved build and each user skill that a
+// project skill shadows.
+func (f *File) Warnings() []string {
+	if len(f.Problems) > 0 {
+		return nil
+	}
+	var out []string
+	for _, u := range f.unknown {
+		out = append(out, u.Warning(f.Display))
+	}
+	for _, name := range f.shadowed {
+		out = append(out, ShadowWarning(name))
+	}
+	return out
 }
 
 // Valid is true when the file has no problem here.
@@ -56,6 +79,7 @@ func (f *File) Build() *Build {
 	}
 	b := buildFrom(f.Name, f.Raw)
 	b.Layer, b.Display, b.Path, b.SHA256 = f.Layer, f.Display, f.Path, f.SHA256
+	b.Warnings, b.Shadowed = f.Warnings(), f.shadowed
 	// A draft with no status key is a draft.
 	if _, ok := f.Raw.Get("status"); !ok && f.Layer == LayerDraft {
 		b.Status = StatusDraft
@@ -297,6 +321,10 @@ func fillFile(f *File, data []byte, cfg Config, routeIDs []string) {
 		f.Problems = ValidateBuildIn(raw, cfg, routeIDs, f.Layer)
 		if m, ok := raw.(*Map); ok {
 			f.Raw = m
+			if f.Layer != LayerDraft {
+				f.unknown = unknownKeys(m)
+			}
+			f.shadowed = shadowedSkills(m, cfg)
 			if id, ok := m.Value("id").(string); ok && kebab.MatchString(id) {
 				f.ID = id
 			}

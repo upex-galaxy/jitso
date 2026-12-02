@@ -16,7 +16,7 @@ func str(s string) *string { return &s }
 
 func launch(id string) *LaunchEvent {
 	return &LaunchEvent{ID: id, Root: id, TS: ts, Mode: "direct", Build: "haiku-explorer", BuildVersion: 1,
-		Orca: OrcaRef{Terminal: "term_fake", Title: "[jitso:" + id + "] haiku-explorer"}}
+		Orca: OrcaRef{Terminal: strPtr("term_fake"), Title: "[jitso:" + id + "] haiku-explorer"}}
 }
 
 // fakeClock advances only when Sleep is called.
@@ -328,3 +328,5 @@ func TestCountV1(t *testing.T) {
 		t.Errorf("CountV1(nil) = %d", got)
 	}
 }
+
+func strPtr(s string) *string { return &s }

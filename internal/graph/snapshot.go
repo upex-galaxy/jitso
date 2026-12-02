@@ -75,7 +75,10 @@ type Node struct {
 	Branch Text `json:"branch"`
 	// Repo is the repository of a launch into another repository than this
 	// project's; the key is left out of every other node.
-	Repo   Text `json:"repo,omitempty"`
+	Repo Text `json:"repo,omitempty"`
+	// Cloud is true for a launch that runs as a cloud session (no terminal);
+	// the key is left out of every other node.
+	Cloud  bool `json:"cloud,omitempty"`
 	Parent Text `json:"parent"`
 	// Project is true for a launch of this project and for a terminal in one
 	// of its checkouts.
@@ -185,7 +188,7 @@ func newBuilder(launches []registry.Launch, terminals []orca.TerminalInfo, orcaK
 			Key: link.Session{ID: r.ID, Handle: r.Handle}.Key(),
 			ID:  Text(r.ID), Handle: Text(r.Handle),
 			Role: Text(r.Role), Type: Text(r.Type), Build: Text(r.Build),
-			Harness: Text(r.Harness), Mode: Text(r.Mode), State: r.State,
+			Harness: Text(r.Harness), Mode: Text(r.Mode), State: r.State, Cloud: r.IsCloud,
 			Parent: Text(r.Parent), Name: Text(r.Title), Project: r.ID != "",
 		}
 		if r.ID != "" {

@@ -186,8 +186,8 @@ func TestRunDirect(t *testing.T) {
 		t.Errorf("mcp.json %q", read(FileMCP))
 	}
 	script := read(FileRunSh)
-	if !strings.HasPrefix(script, "#!/bin/sh\nexport CLAUDE_CODE_DISABLE_CLAUDE_MDS='1'\nexec 'claude' ") ||
-		!strings.HasSuffix(script, "'Read "+filepath.Join(dir, FileBrief)+" and follow it exactly.\nROUTE-SCOPE: none'\n") {
+	if !strings.HasPrefix(script, "#!/bin/sh\nexport CLAUDE_CODE_DISABLE_CLAUDE_MDS='1'\nexport JITSO_LAUNCH_ID='"+id+"'\nexec 'claude' ") ||
+		!strings.HasSuffix(script, "'Read "+filepath.Join(dir, FileBrief)+" and follow it exactly. If you cannot read it, stop and say so in one line.\nROUTE-SCOPE: none'\n") {
 		t.Errorf("run.sh %q", script)
 	}
 	if info, _ := os.Stat(filepath.Join(dir, FileRunSh)); info.Mode().Perm() != 0o755 && runtime.GOOS != "windows" {

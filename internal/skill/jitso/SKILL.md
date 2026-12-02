@@ -60,7 +60,7 @@ Conductor, worker and subagent are tiers of one build (`tier:` in its file, work
 ## Modes
 
 - `direct`: the worker may ask its human. The first prompt tells it to read the brief and carries the route scope.
-- `fleet`: the worker never asks the human. It sends questions and its final report to the launcher named on the card. The card sits at the top of its brief.
+- `fleet`: the worker never asks the human. It asks with `orca orchestration ask`, writes its final report to `report.md` in its launch folder and sends one short `worker_done` to the launcher named on the card. The card sits at the top of its brief.
 
 ## Read the card
 
@@ -86,7 +86,7 @@ An Orca message leaves a trace; a Claude Code `SendMessage` does not. After each
 
 ## The rules at the end of brief.md
 
-They say: start other sessions only with the card's `launch:` line; when the build has a budget it is your ceiling, so near it stop and report; load the card's skills before any other work; a direct session may ask the human, a fleet worker never does and sends its questions and final report to the session that launched it; never hand-edit `.jitso/launches.jsonl` or `.jitso/launches/`. Three more lines say how to reach another session: find it with `jitso fleet`, use `SendMessage` then `jitso link` between two Claude Code sessions, or `orca orchestration send --to <handle>` otherwise, and also when a `SendMessage` is held, declined or not delivered, put your own handle and name in every message, and answer with `orca orchestration reply`.
+They say: start other sessions only with the card's `launch:` line; when the build has a budget it is your ceiling, so near it stop and report; load the card's skills before any other work; a direct session may ask the human and ends with its report in `report.md` of its launch folder (it says the path in its last message), a fleet worker never asks a human: questions go as `orca orchestration ask`, the final report goes to `report.md` and then one `worker_done` of at most three sentences (`SendMessage` is for peers, never for questions or the report), and a file the brief names that it cannot read becomes an `ask` at once; never hand-edit `.jitso/launches.jsonl` or `.jitso/launches/`, except `report.md` in your own launch folder. Three more lines say how to reach another session: find it with `jitso fleet` (your own row is marked `(you)`, found by `JITSO_LAUNCH_ID`), use `SendMessage` then `jitso link` between two Claude Code sessions, or `orca orchestration send --to <handle> --from "$ORCA_TERMINAL_HANDLE"` otherwise, and also when a `SendMessage` is held, declined or not delivered, put your handle (`$ORCA_TERMINAL_HANDLE`) and name in every message, and answer with `orca orchestration reply`.
 
 ## Ask before you change the setup
 

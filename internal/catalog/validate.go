@@ -140,7 +140,15 @@ func ValidateBuildIn(raw any, cfg Config, routeIDs []string, layer Layer) []stri
 			add(`required field "` + field + `" is not a field name`)
 		}
 	}
-	return append(errs, tierProblems(p)...)
+	errs = append(errs, tierProblems(p)...)
+	if layer == LayerDraft {
+		// In a draft an unknown key is a problem: a draft is written to be
+		// launched, and a misspelt key would launch with the setting missing.
+		for _, u := range unknownKeys(p) {
+			errs = append(errs, u.Problem())
+		}
+	}
+	return errs
 }
 
 // valueProblem is the problem of the model or the effort of a build, "" for

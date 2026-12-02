@@ -20,6 +20,8 @@ const (
 	KindGitWorktree = "git_worktree"
 	// KindGitInit creates a nested git checkout inside the project or HOME (SPEC 6.6).
 	KindGitInit = "git_init"
+	// KindGit runs one git command in the project or a repository of the sandbox (SPEC 6.7).
+	KindGit = "git"
 )
 
 // Observation is everything a check may look at after one step.
@@ -69,7 +71,7 @@ type builder struct {
 var builders = map[string]builder{}
 
 // any step kind
-var allKinds = []string{KindRun, KindHook, KindExec, KindWrite, KindGitWorktree, KindGitInit}
+var allKinds = []string{KindRun, KindHook, KindExec, KindWrite, KindGitWorktree, KindGitInit, KindGit}
 
 // register adds an expectation key valid on the given step kinds.
 func register(name string, on []string, build func(v any, what string) (Check, error)) {

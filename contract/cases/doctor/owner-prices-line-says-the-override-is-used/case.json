@@ -1,0 +1,33 @@
+{
+  "id": "doctor/owner-prices-line-says-the-override-is-used",
+  "title": "with prices in ~/.jitso/jitso.yaml, doctor says the owner prices are used and names prices_as_of, however old",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 and its superseding row (doctor never warns on the age of the price table)"
+  ],
+  "home": {
+    "files": {
+      ".jitso/jitso.yaml": "version: 1\nprices:\n  claude-haiku: { input: 1, output: 1 }\nprices_as_of: 2020-01-01\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "doctor"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^ok   prices: the USD estimate of jitso close uses the prices in ~/\\.jitso/jitso\\.yaml first \\(prices of 2020-01-01\\)$"
+          },
+          {
+            "not_regex": "(?m)^warn prices"
+          }
+        ]
+      }
+    }
+  ]
+}

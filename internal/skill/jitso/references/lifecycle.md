@@ -27,6 +27,8 @@ jitso: closed L<yyyymmdd>T<hhmmss>-<hex> (terminal term_fake)
 tokens: input 84, cache write 271601, cache read 8553436, output 112274 (42 messages, 0 subagent transcripts)
 ```
 
+The third line is the cost: `cost: ~US$ <x.xx> estimated at API list prices of <date> (not your plan's bill)`, the tokens of each model priced from a built-in table (the owner may override it with `prices:` in `~/.jitso/jitso.yaml`), or `cost: unknown (no price for <model>)` when a model has no price; a launch that has a parent or children adds `tree <root>: ~US$ <x.xx> over <n> ended launches (<m> still running)`. The end event keeps `usd_estimate` and `prices_as_of` under `tokens`, and `report_path` when the launch folder holds a `report.md`. The estimate is a floor for work it does not model (the Haiku 5.5 price above 100,000 prompt tokens, batch, fast mode). A cloud launch has no terminal: `jitso close` ends it, prints where it runs and says that only claude.ai/code stops it and that its cost is not available.
+
 The second line comes from the launch's `transcript_path` and every `*.jsonl` under `<transcript without .jsonl>/subagents/`: the last `message.usage` of each message id, summed per field. The end event keeps the same numbers under `tokens` (`input`, `cache_write`, `cache_read`, `output`, `messages`, `subagent_files`). A launch with no transcript, or a missing file, gets `"tokens": null` and no second line; a transcript that cannot be read gets `null` and one warning on stderr. Neither fails the close. The `end` events of the hook and of `reap` have no `tokens` key.
 
 (`term_fake` is the handle of the fake Orca this was measured with; yours is a real handle.) Running it again for an ended launch keeps the first end event, still closes the terminal and prints the same line. An id that is not in the log is `JITSO REJECTED: unknown launch <id>`. The argument must be a full launch id; anything else, including `--help`, is `JITSO REJECTED: usage: jitso close <launch_id>`.
@@ -37,7 +39,7 @@ Close a worker when its report is in and you have read it. Do not close a launch
 
 An audit in two parts:
 
-1. A launch with no end event whose terminal is no longer listed gets an `end` event with source `reap`. So does a launch that has no terminal handle at all (a line written by hand or by another tool; `jitso launch` always records one), with outcome `none`.
+1. A launch with no end event whose terminal is no longer listed gets an `end` event with source `reap`. A cloud launch is never ended here (it has no terminal to be gone). So does a launch that has no terminal handle at all (a line written by hand or by another tool; `jitso launch` always records one), with outcome `none`.
 2. Every worker of the runs the log knows (plus any `--run` you name) that no launch explains is printed as a line `unlogged worker: worker <handle> in run <run> has no launch event`. A worker is explained by its terminal handle, or by the `[jitso:<id>]` mark in its entry. This is how a worker started outside `jitso launch` gets caught. The lines are output only: nothing is written to the log, so every reap prints them again. A worker with a terminal handle is printed once however many runs it shows up in; a worker with no handle (`(no terminal handle)`) is printed once per run.
 
 The last line is the summary:
@@ -65,6 +67,7 @@ jitso fleet: 1 live, 1 unlaunched
 | `gone` | no end event, terminal not listed (`jitso reap` ends it) |
 | `unknown` | no end event, and Orca could not be asked |
 | `closed` | the launch has an end event; shown only with `--all` |
+| `cloud` | a running cloud launch (no terminal): its address is in the title column and in `"url"` of `--json` |
 | `unlaunched` | a listed terminal that no launch explains, by handle or by the `[jitso:<id>]` mark in its title |
 
 Orca lists every terminal it manages, shells included, so an `unlaunched` row is a terminal to look at, not proof of an agent session. Your own row is the one whose id is in your card. `NAME` is the session name of a Claude Code or Pi session (they start with `--name`); a launch written by an older binary shows `-`. Codex and OpenCode have no launch flag for a name, so send to those by handle. `REPO` is the repository a launch recorded, or that of an unlaunched terminal's folder. `--json` prints `{"orca": <bool>, "sessions": [...]}`, with `null` for what is not known. A truncated terminal list is exit 3 and prints nothing. With no `orca` on PATH the registry rows still print, with state `unknown`, and the command exits 3 with the install line.

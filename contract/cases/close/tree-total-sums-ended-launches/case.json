@@ -1,0 +1,44 @@
+{
+  "id": "close/tree-total-sums-ended-launches",
+  "title": "closing a launch that has a parent or children adds one tree line: the sum of the ended launches of its tree and how many are still running",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 (USD estimate in close)"
+  ],
+  "home": {
+    "files": {
+      "t/s.jsonl": {
+        "from": "transcript.jsonl"
+      },
+      ".jitso/jitso.yaml": "version: 1\nprices_as_of: 2026-01-02\nprices:\n  claude-haiku-5-5: { input: 1, output: 1 }\n"
+    }
+  },
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T100000-aaaa\",\"parent\":null,\"root\":\"L20261113T100000-aaaa\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":null,\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T100000-aaaa]\"}}\n{\"v\":2,\"event\":\"end\",\"id\":\"L20261113T100000-aaaa\",\"ts\":\"2026-11-13T10:30:00.000Z\",\"source\":\"jitso_close\",\"outcome_reported\":\"none\",\"footer_path\":null,\"duration_s\":1800,\"tokens\":{\"input\":1,\"cache_write\":0,\"cache_read\":0,\"output\":1,\"messages\":1,\"subagent_files\":0,\"usd_estimate\":1.5,\"prices_as_of\":\"2026-01-02\"}}\n{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T100100-bbbb\",\"parent\":\"L20261113T100000-aaaa\",\"root\":\"L20261113T100000-aaaa\",\"depth\":1,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":\"{{HOME}}/t/s.jsonl\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T100100-bbbb]\"}}\n{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T100200-cccc\",\"parent\":\"L20261113T100000-aaaa\",\"root\":\"L20261113T100000-aaaa\",\"depth\":1,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":null,\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T100200-cccc]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "close",
+        "L20261113T100100-bbbb"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "contains": "\ncost: ~US$ 2.00 estimated at API list prices of 2026-01-02 (not your plan's bill)\ntree L20261113T100000-aaaa: ~US$ 3.50 over 2 ended launches (1 still running)\n"
+          }
+        ],
+        "stderr": [
+          {
+            "empty": true
+          }
+        ]
+      }
+    }
+  ]
+}

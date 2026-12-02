@@ -34,7 +34,9 @@ const (
 	FileBrief = "brief.md"
 	FileMCP   = "mcp.json"
 	FileRunSh = "run.sh"
-	FileCard  = "card.txt"
+	// LaunchIDEnv is the variable run.sh exports with the launch id.
+	LaunchIDEnv = "JITSO_LAUNCH_ID"
+	FileCard    = "card.txt"
 )
 
 // ID is a launch id, L<yyyymmdd>T<hhmmss>-<4 hex>, from the UTC time and two
@@ -81,7 +83,7 @@ func Card(id, name, mode string, p profile.Profile, mcp []string, launchCommand 
 		Model:         p.Model,
 		Effort:        p.Effort,
 		MCP:           mcp,
-		SkillsFirst:   b.SkillsFirst,
+		SkillsFirst:   b.SkillsAsLoaded(),
 		Subagents:     b.Subagents,
 		RouteScope:    p.RouteScope,
 		LaunchCommand: launchCommand,
@@ -134,7 +136,7 @@ func BriefFile(cardText string, skillsFirst []string, briefText, fieldsBlock, ru
 // it (defect S1). A fleet launch has none: the card at the top of brief.md
 // carries the scope.
 func FirstPrompt(briefPath string, routeScope []string) string {
-	return "Read " + briefPath + " and follow it exactly.\n" + card.ScopeLine(routeScope)
+	return "Read " + briefPath + " and follow it exactly. If you cannot read it, stop and say so in one line.\n" + card.ScopeLine(routeScope)
 }
 
 // MCPAfterExclude is the build's MCP list without the excluded names (exact
@@ -235,6 +237,8 @@ type EventInput struct {
 	Package *registry.Package
 	// Settings is the settings key, nil for a harness that takes none.
 	Settings *registry.Settings
+	// Cloud is the cloud key of a cloud launch, nil for any other.
+	Cloud *registry.Cloud
 }
 
 // Event is the launch event of in. flags is the argv without the program and,
@@ -252,6 +256,10 @@ func Event(in EventInput) *registry.LaunchEvent {
 	worktree := "primary"
 	if in.Args.Worktree != nil {
 		worktree = *in.Args.Worktree
+	}
+	permission := "bypass"
+	if in.Cloud != nil {
+		permission = "auto"
 	}
 	e := &registry.LaunchEvent{
 		ID:             in.ID,
@@ -276,7 +284,7 @@ func Event(in EventInput) *registry.LaunchEvent {
 		Harness:        in.Harness,
 		Model:          in.Profile.Model,
 		Effort:         in.Profile.Effort,
-		Permission:     "bypass",
+		Permission:     permission,
 		Flags:          append([]string{}, flags...),
 		MCP:            in.MCP,
 		MCPExcluded:    append([]string{}, in.Args.MCPExclude...),
@@ -289,7 +297,11 @@ func Event(in EventInput) *registry.LaunchEvent {
 		SessionID:      in.SessionID,
 		TranscriptPath: nonEmpty(in.Transcript),
 		TrustDialog:    string(in.Trust),
-		Orca:           registry.OrcaRef{Run: in.Args.Run, Task: in.Args.Task, Terminal: in.Terminal, Title: in.Title},
+		Orca:           registry.OrcaRef{Run: in.Args.Run, Task: in.Args.Task, Title: in.Title},
+		Cloud:          in.Cloud,
+	}
+	if in.Terminal != "" {
+		e.Orca.Terminal = &in.Terminal
 	}
 	if b.Budget.Set {
 		e.Budget = &registry.Budget{Tokens: b.Budget.Tokens, USDListCap: b.Budget.USDListCap}

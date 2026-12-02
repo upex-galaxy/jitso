@@ -111,6 +111,10 @@ func endGone(d Deps, live []string) (int, error) {
 		if l.Ended() {
 			continue
 		}
+		// A cloud launch has no terminal to be gone: jitso close ends it.
+		if _, isCloud := l.Launch.Get("cloud"); isCloud {
+			continue
+		}
 		terminal, ok := l.Launch.String("orca.terminal")
 		if ok && slices.Contains(live, terminal) {
 			continue

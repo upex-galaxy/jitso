@@ -100,7 +100,7 @@ func planPackage(b *catalog.Build, user catalog.User, checkout, home string, exe
 	carriesJitso := false
 	for _, item := range b.SkillsFirst {
 		name, ok := catalog.UserName(item)
-		if !ok {
+		if !ok || b.ShadowedSkill(item) {
 			continue
 		}
 		carriesJitso = carriesJitso || name == catalog.JitsoSkill

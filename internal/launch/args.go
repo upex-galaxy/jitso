@@ -48,6 +48,11 @@ type Args struct {
 	// BriefLanguage is en (default), es or any.
 	BriefLanguage string
 	DryRun        bool
+	// Cloud launches the session as a Claude Code cloud session (--cloud);
+	// AllowUnpushed lets it go from the last pushed commit of an unpushed
+	// branch (--allow-unpushed, only with --cloud).
+	Cloud         bool
+	AllowUnpushed bool
 }
 
 // valueFlags are the flags that take the next word as their value. A word
@@ -67,6 +72,14 @@ func Parse(argv []string) (Args, error) {
 		flag := argv[i]
 		if flag == "--dry-run" {
 			a.DryRun = true
+			continue
+		}
+		if flag == "--cloud" {
+			a.Cloud = true
+			continue
+		}
+		if flag == "--allow-unpushed" {
+			a.AllowUnpushed = true
 			continue
 		}
 		name := ""
@@ -145,6 +158,17 @@ func (a Args) Check() error {
 		}
 		if reason := shell.CheckLaunchField(c.name, *c.value); reason != "" {
 			return fail.Rejected(reason)
+		}
+	}
+	if a.AllowUnpushed && !a.Cloud {
+		return fail.Rejected("--allow-unpushed needs --cloud")
+	}
+	if a.Cloud {
+		if a.Mode == ModeFleet {
+			return fail.Rejected("--cloud launches only in direct mode: a fleet worker needs an Orca terminal")
+		}
+		if a.Run != nil || a.Task != nil {
+			return fail.Rejected("--cloud does not take --run or --task")
 		}
 	}
 	if a.Mode == ModeFleet {

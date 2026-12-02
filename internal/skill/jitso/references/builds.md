@@ -76,6 +76,8 @@ checked 1 builds: 0 ok, 1 invalid
 
 A worker's `subagents` reach the session as `--agents` with their `description`, `prompt`, `model` and `tools`. To change what a helper does, change its build.
 
+A key the schema does not know (a misspelt `skills:` for `skills_first:`, say) is a rejection in a draft, with a hint when it is close to a known one, and a warning in a saved build, where it does nothing.
+
 ## Where builds live
 
 | Place | Where | Notes |

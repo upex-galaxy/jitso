@@ -44,7 +44,9 @@ Two prefixes tell you whose problem it is. `JITSO REJECTED: <reason>` (exit 2) m
 | `invalid value for --repo`, `--repo <path> is not inside a git checkout` | give `--repo` an absolute path inside a git checkout, with no control character |
 | `skill "user:<n>" is not in the user allowlist (~/.jitso/jitso.yaml)`, `mcp "user:<n>" is not in the user allowlist (~/.jitso/jitso.yaml)` | a list in the owner's file restricts user items. Pick one `jitso arsenal` lists, or ask the owner to add the name |
 | `user skill "<n>" has no SKILL.md under ~/.claude/skills/<n>` | the folder is missing or holds no `SKILL.md`. Check the name with `jitso arsenal --all` |
-| `user skill "<n>" has the name of a project skill`, `user mcp "<n>" has the name of a project mcp server` | a user item may not share a name with a project item. Name the project item without `user:`, or ask the owner to rename one |
+| `user mcp "<n>" has the name of a project mcp server` | a user server may not share a name with a project server. Name the project one without `user:`, or ask the owner to rename one. (A `user:<skill>` with the name of a project skill is not a rejection: it prints a warning and the session loads the project's skill; write the plain name to silence it) |
+| `--cloud ...` (`launches only in direct mode`, `does not take --run or --task`, `needs a build that runs in Claude Code`, `cannot carry build "<id>": <problems>`) | the cloud cannot honor that launch: see "In the cloud" in `launching.md`. Use a plain local launch, or a build without what the problem names |
+| `--allow-unpushed needs --cloud` | the flag only means something with `--cloud` |
 | `user mcp "<n>" is not defined in ~/.claude.json` | the server is not under `mcpServers` of the owner's file. Tell the owner |
 | `user mcp "<n>" has a literal value in env <KEY>: use ${VAR}, or list <n>/<KEY> in literal_env of ~/.jitso/jitso.yaml` (or `in headers <KEY>`) | a launch never copies a secret value into its folder. The owner moves the value to a variable, or lists `<n>/<KEY>` in `literal_env` if it is not a secret. The text names the key, never the value |
 | `user mcp "<n>" has a literal value in args after <flag>: use ${VAR}, or list <n>/<flag> in literal_env of ~/.jitso/jitso.yaml` | an `args` element holds a secret after a flag named like key, token, secret, password, passwd or auth (or as `<flag>=value`). The owner passes it as `${VAR}`, or lists `<n>/<flag>` in `literal_env` if it is not a secret. The text names the flag, never the value |
@@ -64,6 +66,9 @@ Two prefixes tell you whose problem it is. `JITSO REJECTED: <reason>` (exit 2) m
 
 | Message | Cause and fix |
 |---|---|
+| `jitso: --cloud: branch "<b>" is not pushed (...)` | the cloud clones the pushed commit. Push the branch yourself, or pass `--allow-unpushed` to launch from the last pushed commit. JITSO never pushes |
+| `jitso: --cloud needs a GitHub remote: ...`, `--cloud needs a branch: ...` | the folder has no GitHub remote, or is on a detached HEAD. Fix the repository, or launch locally |
+| `jitso: ~/.jitso/jitso.yaml is invalid: prices ...` | the `prices` block of the owner's file is wrong; `jitso close` stops before it touches the terminal. Report it, or ask the human |
 | `jitso: <folder> is not inside a git checkout` | `cd` into the project |
 | `jitso: <path> is not registered in Orca, so Orca opens no terminal there. Register it with: orca repo add --path <path>` | a launch into another repository. Run that line (it is your sign of trust for the folder; tell the human), then launch again |
 | `jitso: warning: could not check that Orca has <path> registered (...); a launch checks it` | a dry run with no Orca to ask: exit 0. The real launch checks |
@@ -75,6 +80,15 @@ Two prefixes tell you whose problem it is. `JITSO REJECTED: <reason>` (exit 2) m
 | `terminal <handle> is still open after close`, or an Orca error from `jitso close` | the terminal was not closed. Nothing was written: the launch is still running and has no `footer.txt`. Run `jitso close` again, or tell the human |
 | an Orca error, `terminal <handle> did not reach ... ; it was closed` | Orca did not answer or the harness never became ready. The launch folder was removed. Try once more, then report the message |
 | Claude Code asks "can't rule out a dangerous removal" for a heredoc command, even under bypassed permissions | in an unattended fleet the prompt blocks the worker for about two minutes and Orca reports "waiting on a prompt". Write the file with the Write tool, then run a plain command |
+
+### Warnings with exit 0
+
+| Message | Cause and fix |
+|---|---|
+| `jitso: warning: build <file> has an unknown key "<k>" (did you mean "<x>"?); it is ignored` | a saved build carries a key the schema does not know, so it does nothing. Fix the spelling. In a draft the same key is a rejection |
+| `jitso: warning: user skill "<n>" has the name of a project skill; ...` | the session loads the project's skill, not yours |
+| `jitso: warning: no cloud session url appeared within <n> s; ...` | a cloud launch could not read the session address. The launch is registered with a null id; check claude.ai/code before launching again |
+| `jitso: warning: <n> tracked file(s) have uncommitted changes; ... not in the cloud session` | commit and push, or accept that the session runs the pushed code |
 
 ## What the hook denies
 

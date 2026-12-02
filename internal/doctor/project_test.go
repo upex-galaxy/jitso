@@ -166,7 +166,7 @@ func TestRegistry(t *testing.T) {
 	const ts = "2026-11-13T14:22:33.000Z"
 	launch := func(id string) *registry.LaunchEvent {
 		return &registry.LaunchEvent{ID: id, Root: id, TS: ts, Mode: "direct", Build: "b", BuildVersion: 1,
-			Orca: registry.OrcaRef{Terminal: "t", Title: "[jitso:" + id + "] b"}}
+			Orca: registry.OrcaRef{Terminal: strPtr("t"), Title: "[jitso:" + id + "] b"}}
 	}
 	a, b := "L20261113T142233-aaaa", "L20261113T142233-bbbb"
 	for _, r := range []registry.Record{launch(a), launch(b), &registry.EndEvent{ID: a, TS: ts, Source: "jitso_close", OutcomeReported: "none"}} {
@@ -251,3 +251,5 @@ func TestBackups(t *testing.T) {
 	put(t, dir, ".jitso/backups/20261115T120001Z-cd34/AGENTS.md", "x")
 	want(t, c.backups(), OK, "backups", "2 backups in .jitso/backups/")
 }
+
+func strPtr(s string) *string { return &s }

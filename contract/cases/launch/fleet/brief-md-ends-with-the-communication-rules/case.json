@@ -41,10 +41,10 @@
           {
             "path": ".jitso/launches/{{LAUNCH_ID}}/brief.md",
             "contains": [
-              "Never hand-edit `.jitso/launches.jsonl` or `.jitso/launches/`.\nFind another session with `jitso fleet` (read only); your own row is the one with your launch id.\nBetween two Claude Code sessions use `SendMessage` to the session name, then run `jitso link <your launch id> <peer>`; otherwise use `orca orchestration send --to <handle> --from <your handle> --subject <s> --body <b>`. If a `SendMessage` is held, declined or not delivered, send it again with `orca orchestration send`.\nPut your own handle and session name in every message, so the peer can answer with `orca orchestration reply --id <msg_id> --body <b>`.\n"
+              "If a file this brief names cannot be read, send an `orca orchestration ask` to the session that launched you at once; never end your turn silently.\nFind another session with `jitso fleet` (read only); your own row is the one with your launch id, marked (you).\nBetween two Claude Code sessions use `SendMessage` to the session name, then run `jitso link <your launch id> <peer>`; otherwise use `orca orchestration send --to <handle> --from \"$ORCA_TERMINAL_HANDLE\" --subject <s> --body <b>`. If a `SendMessage` is held, declined or not delivered, send it again with `orca orchestration send`.\nYour handle is `$ORCA_TERMINAL_HANDLE` (echo it once to put it in a message): put it and your session name in every message, so the peer can answer with `orca orchestration reply --id <msg_id> --body <b>`.\n"
             ],
             "regex": [
-              "(?s)\\n\\n## JITSO rules\\n(?:[^\\n]+\\n){6}$"
+              "(?s)\\n\\n## JITSO rules\\n(?:[^\\n]+\\n){7}$"
             ]
           }
         ]

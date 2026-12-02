@@ -1,6 +1,10 @@
 package catalog
 
-import "github.com/upex-galaxy/jitso/internal/jsconv"
+import (
+	"slices"
+
+	"github.com/upex-galaxy/jitso/internal/jsconv"
+)
 
 // Build is one validated file of jitso/builds/. Text fields hold the String() of the
 // decoded value, or "" when the key is missing or has no value; Raw keeps the
@@ -53,6 +57,33 @@ type Build struct {
 	ToolsSet bool
 
 	Budget Budget
+
+	// Warnings are the stderr lines the build earns without being invalid: an
+	// unknown key of a saved build, a user skill a project skill shadows.
+	Warnings []string
+	// Shadowed are the names of the user skills in SkillsFirst that a project
+	// skill shadows: the session loads the project's, nothing travels.
+	Shadowed []string
+}
+
+// ShadowedSkill reports whether the skills_first item is a user skill that a
+// project skill shadows.
+func (b *Build) ShadowedSkill(item string) bool {
+	name, ok := UserName(item)
+	return ok && slices.Contains(b.Shadowed, name)
+}
+
+// SkillsAsLoaded are the skills_first items as the session loads them: a
+// shadowed user skill is the plain name of the project's.
+func (b *Build) SkillsAsLoaded() []string {
+	out := make([]string, len(b.SkillsFirst))
+	for i, item := range b.SkillsFirst {
+		out[i] = item
+		if b.ShadowedSkill(item) {
+			out[i], _ = UserName(item)
+		}
+	}
+	return out
 }
 
 // Budget is the build's budget mapping. Set is false when the build has none.

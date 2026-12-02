@@ -1,6 +1,7 @@
 package launch
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -80,6 +81,8 @@ type Deps struct {
 	// ListConnectors is the output of `claude mcp list`, for a launch that
 	// names claude.ai connectors; nil runs the real one (runMCPList) on PATH.
 	ListConnectors func() (string, error)
+	// Git runs git for the preflight of a cloud launch; nil runs the real one.
+	Git GitRunner
 	// LookupEnv is os.LookupEnv: a launch checks that the variables a user
 	// MCP server refers to are set, never what they hold, and asks it where the
 	// harness keeps the user settings (harness.SettingsSource).
@@ -104,6 +107,12 @@ func Run(a Args, d Deps) error {
 	p, err := profile.Resolve(profile.Request{Build: a.Build, Fields: a.Fields}, d.Catalog)
 	if err != nil {
 		return err
+	}
+	for _, w := range p.Build.Warnings {
+		d.Warn(w)
+	}
+	if a.Cloud {
+		return runCloud(a, d, p)
 	}
 	adapter, harnessName, ok := adapterOf(p.Build)
 	if !ok {
@@ -258,6 +267,9 @@ func Run(a Args, d Deps) error {
 		if note := adapter.Support().Note; note != "" {
 			d.Out(note)
 		}
+		if note := crossNote(target, adapter); note != "" {
+			d.Out(note)
+		}
 		if settingsLine != "" {
 			d.Out(settingsLine)
 		}
@@ -272,6 +284,19 @@ func Run(a Args, d Deps) error {
 		return nil
 	}
 	return execute(prepared{args: a, profile: p, adapter: adapter, mcp: mcp, briefText: briefText, id: id, name: name, settings: settings, settingsLine: settingsLine, layer: layer, card: cardText, lineage: lineage, pkg: carried, userServers: users}, d)
+}
+
+// CrossNoteFormat is the card note of a launch into another repository whose
+// harness has no flag to be given the launch folder.
+const CrossNoteFormat = "cross-repo: %s cannot be given the launch folder, so the session may not be able to read its brief or write its report there"
+
+// crossNote is the note for a launch into another repository with a harness
+// that cannot be given the launch folder (only Claude Code can), "" otherwise.
+func crossNote(target Target, adapter harness.Adapter) string {
+	if !target.Cross || adapter.ID() == "claude" {
+		return ""
+	}
+	return fmt.Sprintf(CrossNoteFormat, adapter.ID())
 }
 
 // checkTarget refuses a target Orca has not registered: a real launch also
@@ -459,6 +484,9 @@ func execute(p prepared, d Deps) (err error) {
 
 	d.Out(p.card)
 	if note := p.adapter.Support().Note; note != "" {
+		d.Out(note)
+	}
+	if note := crossNote(target, p.adapter); note != "" {
 		d.Out(note)
 	}
 	if p.settingsLine != "" {

@@ -41,6 +41,9 @@ type Input struct {
 	SkillsFirst []string
 	Subagents   []string
 	RouteScope  []string
+	// Permission is the permission mode the card names: bypass when empty,
+	// auto for a cloud session.
+	Permission string
 	// LaunchCommand starts another session in the project (LaunchCommand).
 	LaunchCommand string
 	// HasBudget is true when the build declares a budget. BudgetTokens and
@@ -79,6 +82,10 @@ func Render(in Input) string {
 	if in.HasBudget {
 		last = "budget " + jsconv.Number(jsRound(in.BudgetTokens/1000)) + "k tokens (100%), list cap US$ " + toFixed2(in.BudgetUSD) + " | " + last
 	}
+	permission := in.Permission
+	if permission == "" {
+		permission = "bypass"
+	}
 	header := "JITSO " + in.ID
 	if kind := RoleType(in.Role, in.Type); kind != "" {
 		header += " | " + kind
@@ -96,7 +103,7 @@ func Render(in Input) string {
 	}
 	return strings.Join([]string{
 		header,
-		"model " + in.Model + " effort " + in.Effort + " | bypass | MCP " + list(in.MCP) + " | skill " + list(in.SkillsFirst),
+		"model " + in.Model + " effort " + in.Effort + " | " + permission + " | MCP " + list(in.MCP) + " | skill " + list(in.SkillsFirst),
 		"subagents " + subagents(in.Subagents),
 		ScopeLine(in.RouteScope),
 		"launch: " + in.LaunchCommand,

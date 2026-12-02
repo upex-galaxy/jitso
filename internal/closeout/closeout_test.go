@@ -13,6 +13,7 @@ import (
 	"github.com/upex-galaxy/jitso/internal/fail"
 	"github.com/upex-galaxy/jitso/internal/orca"
 	"github.com/upex-galaxy/jitso/internal/registry"
+	"github.com/upex-galaxy/jitso/internal/usage"
 )
 
 const id = "L20261113T142233-a3f9"
@@ -289,14 +290,14 @@ func TestRunTokens(t *testing.T) {
 		{
 			name:   "transcript and subagent",
 			files:  map[string]string{"s.jsonl": use("a", 1, 2) + use("a", 1, 3), "s/subagents/x.jsonl": use("b", 4, 5)},
-			tokens: `{"input":5,"cache_write":0,"cache_read":0,"output":8,"messages":2,"subagent_files":1}`,
-			line:   "tokens: input 5, cache write 0, cache read 0, output 8 (2 messages, 1 subagent transcripts)",
+			tokens: `{"input":5,"cache_write":0,"cache_read":0,"output":8,"messages":2,"subagent_files":1,"usd_estimate":null,"prices_as_of":"` + usage.AsOf + `"}`,
+			line:   "tokens: input 5, cache write 0, cache read 0, output 8 (2 messages, 1 subagent transcripts)\ncost: unknown (the transcript records no model)",
 		},
 		{name: "absent transcript is silent", tokens: "null"},
 		{name: "a folder is unreadable", dir: "s.jsonl", tokens: "null", warning: true},
 		{name: "a claude launch counts", files: map[string]string{"s.jsonl": use("a", 1, 2)}, harness: "claude",
-			tokens: `{"input":1,"cache_write":0,"cache_read":0,"output":2,"messages":1,"subagent_files":0}`,
-			line:   "tokens: input 1, cache write 0, cache read 0, output 2 (1 messages, 0 subagent transcripts)"},
+			tokens: `{"input":1,"cache_write":0,"cache_read":0,"output":2,"messages":1,"subagent_files":0,"usd_estimate":null,"prices_as_of":"` + usage.AsOf + `"}`,
+			line:   "tokens: input 1, cache write 0, cache read 0, output 2 (1 messages, 0 subagent transcripts)\ncost: unknown (the transcript records no model)"},
 		{name: "another harness counts nothing, silently", files: map[string]string{"s.jsonl": use("a", 1, 2)}, harness: "pi", tokens: "null"},
 	}
 	for _, tt := range tests {
@@ -349,4 +350,74 @@ func TestRunTokens(t *testing.T) {
 			}
 		})
 	}
+}
+
+// markerOrca checks, at the moment close closes the terminal, that the closing
+// marker exists, and optionally lets another writer end the launch first.
+type markerOrca struct {
+	fakeOrca
+	store   *registry.FileStore
+	marker  string
+	seen    bool
+	endHook bool
+}
+
+func (m *markerOrca) CloseTerminal(h string) error {
+	_, err := os.Stat(m.marker)
+	m.seen = err == nil
+	if m.endHook {
+		// The SessionEnd hook (or a worker_done) lands before close writes.
+		if err := m.store.Append(&registry.EndEvent{ID: id, TS: "2026-11-13T14:23:00.000Z", Source: "session_end_hook", OutcomeReported: "none"}); err != nil {
+			panic(err)
+		}
+	}
+	return m.fakeOrca.CloseTerminal(h)
+}
+
+func TestClosingMarkerAndRecheck(t *testing.T) {
+	running := launchLine("", `{"terminal":"term_a"}`, "2026-11-13T14:22:33.000Z")
+	for _, tt := range []struct {
+		name      string
+		interrupt bool
+		ends      int
+	}{
+		{"close writes the one end event", false, 1},
+		{"an end event that lands first is the only one", true, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			m := &markerOrca{}
+			d, store := setup(t, running, &m.fakeOrca)
+			m.store, m.marker, m.endHook = store, registry.ClosingPath(d.StateDir, id), tt.interrupt
+			d.Orca = m
+			if _, err := Run(id, d); err != nil {
+				t.Fatal(err)
+			}
+			if !m.seen {
+				t.Error("the closing marker must exist while the terminal is closed")
+			}
+			if _, err := os.Stat(m.marker); !os.IsNotExist(err) {
+				t.Errorf("the marker must be gone after close, stat err %v", err)
+			}
+			events, _ := store.Events()
+			ends := 0
+			for _, e := range events {
+				if e.Kind() == registry.KindEnd {
+					ends++
+				}
+			}
+			if ends != tt.ends {
+				t.Errorf("end events = %d, want %d", ends, tt.ends)
+			}
+		})
+	}
+	t.Run("a failed close removes the marker", func(t *testing.T) {
+		f := &fakeOrca{closeErr: errors.New("boom")}
+		d, _ := setup(t, running, f)
+		if _, err := Run(id, d); err == nil {
+			t.Fatal("want an error")
+		}
+		if _, err := os.Stat(registry.ClosingPath(d.StateDir, id)); !os.IsNotExist(err) {
+			t.Errorf("the marker must be gone, stat err %v", err)
+		}
+	})
 }

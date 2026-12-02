@@ -247,3 +247,44 @@ func TestSpecWritesTheSettingsFile(t *testing.T) {
 		}
 	}
 }
+
+func TestArgvLaunchFolder(t *testing.T) {
+	base := harness.SpecInput{Model: "m", Effort: "low", SessionID: "sid", MCPConfigPath: "/l/mcp.json", LaunchDir: "/l"}
+	for _, tt := range []struct {
+		name    string
+		pkg     string
+		access  bool
+		wantDir []string
+	}{
+		{"home launch, no package", "", false, nil},
+		{"cross-repo launch adds the launch folder", "", true, []string{"/l"}},
+		{"cross-repo launch with a package adds both, package first", "/l/pkg", true, []string{"/l/pkg", "/l"}},
+		{"package alone", "/l/pkg", false, []string{"/l/pkg"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			in := base
+			in.PackageDir, in.LaunchDirAccess = tt.pkg, tt.access
+			argv, err := Argv(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			at := slices.Index(argv, "--add-dir")
+			if tt.wantDir == nil {
+				if at >= 0 {
+					t.Fatalf("unexpected --add-dir in %q", argv)
+				}
+				return
+			}
+			if at < 0 || !slices.Equal(argv[at+1:at+1+len(tt.wantDir)], tt.wantDir) || argv[at+1+len(tt.wantDir)] != "--model" {
+				t.Errorf("argv %q", argv)
+			}
+		})
+	}
+}
+
+func TestCloudArgv(t *testing.T) {
+	want := []string{"claude", "--model", "m", "--effort", "low", "--permission-mode", "auto", "--cloud"}
+	if got := CloudArgv("m", "low"); !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+}

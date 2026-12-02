@@ -37,7 +37,7 @@ Self checks: `go vet ./... && gofmt -l . && go test ./...`.
 | `main.go` | flags, case discovery, the multicall switch |
 | `internal/spec` | loading and validating `case.json`, placeholders, `for_each`, file maps, step parsing |
 | `internal/expect` | the expectation keys and text matchers (SPEC 7), each a registered builder |
-| `internal/engine` | one case run: sandbox build, the `Step` kinds (`run`, `hook`, `exec`, `write`, `git_worktree`), captures, the `PASS`/`FAIL` outcome |
+| `internal/engine` | one case run: sandbox build, the `Step` kinds (`run`, `hook`, `exec`, `write`, `git_worktree`, `git_init`, `git`), captures, the `PASS`/`FAIL` outcome |
 | `internal/sandbox` | the temp root, the from-scratch environment, file copies |
 | `internal/impl` | the `Implementation` interface and the `bin` adapter |
 | `internal/fakes` | the fake `orca` (stateless, replays its own call log) and the fake `claude` (also the fake `codex`, `opencode` and `pi`) |

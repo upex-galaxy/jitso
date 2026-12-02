@@ -78,6 +78,22 @@ type LaunchEvent struct {
 	// Settings names the keys of the owner's user settings a claude launch
 	// copied and cut; the key is left out for a harness that takes none.
 	Settings *Settings `json:"settings,omitempty"`
+	// Cloud is set on a launch that runs as a Claude Code cloud session
+	// (jitso launch --cloud); the key is left out otherwise.
+	Cloud *Cloud `json:"cloud,omitempty"`
+}
+
+// Cloud is the cloud key of a launch event. SessionID and URL are null when
+// the url did not show on the screen in time; Commit is the pushed commit the
+// session starts from (null when the remote has no such branch); Unpushed is
+// true when --allow-unpushed let the launch go with a branch that was not
+// pushed.
+type Cloud struct {
+	SessionID *string `json:"session_id"`
+	URL       *string `json:"url"`
+	Branch    string  `json:"branch"`
+	Commit    *string `json:"commit"`
+	Unpushed  bool    `json:"unpushed"`
 }
 
 // Settings is the settings key of a launch event: top-level key names only,
@@ -144,9 +160,11 @@ type PackageSkill struct {
 
 // OrcaRef is the orca field of a launch event.
 type OrcaRef struct {
-	Run      *string `json:"run"`
-	Task     *string `json:"task"`
-	Terminal string  `json:"terminal"`
+	Run  *string `json:"run"`
+	Task *string `json:"task"`
+	// Terminal is the Orca handle, null for a cloud launch (its terminal only
+	// gave the creation a TTY and is closed).
+	Terminal *string `json:"terminal"`
 	Title    string  `json:"title"`
 }
 
@@ -180,17 +198,40 @@ type EndEvent struct {
 	// Tokens is set only by jitso close: the key is left out of every other
 	// end event, and a close with no readable transcript writes it as null.
 	Tokens *Tokens `json:"tokens,omitempty"`
+	// ReportPath is the report.md a session left in its launch folder; the
+	// key is left out when there is none (jitso close only).
+	ReportPath string `json:"report_path,omitempty"`
 }
 
 // Tokens is the tokens field of a close end event; a nil Totals is JSON null.
-type Tokens struct{ Totals *usage.Totals }
+type Tokens struct {
+	Totals *usage.Totals
+	// Cost is the estimate of the totals at API list prices, nil to leave the
+	// two keys out.
+	Cost *Cost
+}
 
-// MarshalJSON writes the totals, or null when there are none.
+// Cost is the USD estimate of a close: USD is nil (JSON null) when a model
+// has no price, AsOf the date of the prices used.
+type Cost struct {
+	USD  *float64
+	AsOf string
+}
+
+// MarshalJSON writes the totals with the estimate, or null when there are no
+// totals.
 func (t Tokens) MarshalJSON() ([]byte, error) {
 	if t.Totals == nil {
 		return []byte("null"), nil
 	}
-	return json.Marshal(t.Totals)
+	if t.Cost == nil {
+		return json.Marshal(t.Totals)
+	}
+	return json.Marshal(struct {
+		*usage.Totals
+		USDEstimate *float64 `json:"usd_estimate"`
+		PricesAsOf  string   `json:"prices_as_of"`
+	}{t.Totals, t.Cost.USD, t.Cost.AsOf})
 }
 
 func (*EndEvent) kind() string { return KindEnd }

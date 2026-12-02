@@ -1,0 +1,42 @@
+{
+  "id": "hooks/guard/allows-a-message-to-a-cloud-session",
+  "title": "claude -p <message> --cloud <session id or url> queues a message to an existing cloud session and starts no agent: it passes",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
+  ],
+  "for_each": {
+    "var": "command",
+    "ids": [
+      "id",
+      "url",
+      "cse-id",
+      "equals-form",
+      "print-flag",
+      "json-output"
+    ],
+    "values": [
+      "claude -p hi --cloud session_01ABC",
+      "claude -p \"hi there\" --cloud https://claude.ai/code/session_01ABC",
+      "claude -p hi --cloud cse_01ABC",
+      "claude -p hi --cloud=session_01ABC",
+      "claude --print hi --cloud session_01ABC",
+      "claude --output-format json -p hi --cloud session_01ABC"
+    ]
+  },
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "{{command}}"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "decision": "none"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "doctor/prices-is-an-ok-line-with-the-table-date",
+  "title": "doctor names the date of the built-in price table in an ok line and never warns on its age",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 6 and its superseding row (doctor never warns on the age of the price table)"
+  ],
+  "steps": [
+    {
+      "run": [
+        "doctor"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^ok   prices: the USD estimate of jitso close uses prices of \\d{4}-\\d{2}-\\d{2} \\(refresh them at each release, or set prices in ~/\\.jitso/jitso\\.yaml\\)$"
+          },
+          {
+            "not_regex": "(?m)^warn prices"
+          }
+        ]
+      }
+    }
+  ]
+}

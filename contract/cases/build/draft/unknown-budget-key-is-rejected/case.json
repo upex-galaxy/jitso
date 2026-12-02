@@ -1,0 +1,41 @@
+{
+  "id": "build/draft/unknown-budget-key-is-rejected",
+  "title": "an unknown key inside budget is a problem of a draft, written budget.<key>",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (unknown build keys)"
+  ],
+  "steps": [
+    {
+      "run": [
+        "build",
+        "draft",
+        "-"
+      ],
+      "stdin": "id: budgeted\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\ntools: [Read, Glob, Grep]\nmcp: []\nrequires: []\nbudget: { tokenz: 1000, usd: 0.3 }\n",
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: draft stdin is invalid: unknown key \"budget.tokenz\" (did you mean \"tokens\"?); unknown key \"budget.usd\"\n"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "build",
+        "draft",
+        "-"
+      ],
+      "stdin": "id: budgeted\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\ntools: [Read, Glob, Grep]\nmcp: []\nrequires: []\nbudget: { tokens: 1000, usd_list_cap: 0.3 }\n",
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

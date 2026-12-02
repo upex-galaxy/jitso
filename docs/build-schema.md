@@ -97,7 +97,7 @@ A `--repo` value is an absolute path with no control character, at most 1024 byt
 
 ## `~/.jitso/jitso.yaml`: the user allowlist
 
-Same YAML subset as `jitso/jitso.yaml`. A build names an item of this file with the scope `user:` in `skills_first` or `mcp` (`user:humanizer`); a plain name never resolves here, and a `user:` name never resolves in the project file. Keys: `version` (`1`), `skills` (folder names under `~/.claude/skills/`), `mcp` (server names of the top-level `mcpServers` of `~/.claude.json`), `literal_env` (`<server>/<KEY>` entries), `settings` (below). Any other key is ignored. `skills` and `mcp` open like the project's lists: with no file, an empty file, or a key that is absent or `[]`, a build may name every skill under `~/.claude/skills/` that has a `SKILL.md` and every server of `~/.claude.json`. `literal_env` is not such a list: without it no literal value travels. A project skill, for the name clash below, is one the project's `skills` lists or a folder it holds; a project server is one the project's `mcp` lists or, when that list is open, one `.mcp.json` defines. An invalid file fails only a command whose builds name a `user:` item, or a launch of a Claude Code build (it needs the file for `settings`), with exit 3 and `jitso: ~/.jitso/jitso.yaml is invalid: <problems>`.
+Same YAML subset as `jitso/jitso.yaml`. A build names an item of this file with the scope `user:` in `skills_first` or `mcp` (`user:humanizer`); a plain name never resolves here, and a `user:` name never resolves in the project file. Keys: `version` (`1`), `skills` (folder names under `~/.claude/skills/`), `mcp` (server names of the top-level `mcpServers` of `~/.claude.json`), `literal_env` (`<server>/<KEY>` entries), `settings` and `prices` with `prices_as_of` (both below). Any other key is ignored. `skills` and `mcp` open like the project's lists: with no file, an empty file, or a key that is absent or `[]`, a build may name every skill under `~/.claude/skills/` that has a `SKILL.md` and every server of `~/.claude.json`. `literal_env` is not such a list: without it no literal value travels. A project skill, for the name clash below, is one the project's `skills` lists or a folder it holds; a project server is one the project's `mcp` lists or, when that list is open, one `.mcp.json` defines. An invalid file fails only a command whose builds name a `user:` item, or a launch of a Claude Code build (it needs the file for `settings`), with exit 3 and `jitso: ~/.jitso/jitso.yaml is invalid: <problems>`.
 
 `settings` is the owner's escape valve for the user settings a Claude Code launch copies (`docs/decisions.md`, Release 4): a mapping with two optional lists of top-level key names of the owner's `settings.json`. `exclude` cuts more keys. `include` lets a key travel that the launch cuts as a context key (`enabledPlugins`, `extraKnownMarketplaces`, `pluginConfigs`, `skillOverrides`, `enableAllProjectMcpServers`, `enabledMcpjsonServers`, `disabledMcpjsonServers`, `allowedMcpServers`, `deniedMcpServers`) or a per-worker key (`language`, `askUserQuestionTimeout`, `remoteControlAtStartup`); it never overrides `model`, `effortLevel`, `permissions.defaultMode`, a key the project's `.claude/settings.json` defines or the two keys JITSO sets, and `exclude` beats `include`. A name no file holds is fine. A `settings` that is not a mapping, a list with an item that is not text, or a key other than `exclude` and `include` is `settings must be a mapping with exclude and include lists`, `settings.<list> must be a list of key names` or `settings has an unknown key <key> (use exclude or include)`.
 
@@ -105,7 +105,7 @@ Same YAML subset as `jitso/jitso.yaml`. A build names an item of this file with 
 |---|---|
 | `user:<n>` skill not in a restricting `skills` | `skill "user:<n>" is not in the user allowlist (~/.jitso/jitso.yaml)` |
 | `user:<n>` skill without `~/.claude/skills/<n>/SKILL.md` | `user skill "<n>" has no SKILL.md under ~/.claude/skills/<n>` |
-| `user:<n>` skill that is also a project skill | `user skill "<n>" has the name of a project skill` |
+| `user:<n>` skill that is also a project skill | no problem: one warning, `jitso: warning: user skill "<n>" has the name of a project skill; the session loads the project's <n> (write "<n>" to silence this)`, from `build draft`, `build validate` and `launch` (a build that is otherwise invalid prints none); the card and brief show `<n>`, nothing travels in `pkg/`, the launch event's `skills_first` keeps the item as written, and in a launch into another repository the project is the target |
 | `user:<n>` server not in a restricting `mcp` | `mcp "user:<n>" is not in the user allowlist (~/.jitso/jitso.yaml)` |
 | `user:<n>` server that is also a project server | `user mcp "<n>" has the name of a project mcp server` |
 | `user:<n>` server not under `mcpServers` of `~/.claude.json` | `user mcp "<n>" is not defined in ~/.claude.json` |
@@ -119,6 +119,17 @@ Same YAML subset as `jitso/jitso.yaml`. A build names an item of this file with 
 A launch copies each `user:` skill into its own folder, `.jitso/launches/<id>/pkg/.claude/skills/<n>/`, and passes that folder to the session, which lists the skill by its plain name; a skill over 5 MiB or 500 files is `JITSO REJECTED: user skill "<n>" is larger than a launch carries`. A `user:` server is written into the launch's `mcp.json` under its plain name, with variable references only (never a literal value unless `literal_env` lists its key). A variable a server refers to that is unset in jitso's environment is one stderr warning that names the variable, never a value. The jitso skill needs no allowlist entry: it travels in the package for a conductor build or a build that names `jitso`, unless the checkout holds its own copy. `--mcp-exclude` takes the scoped name (`user:<n>`). `jitso arsenal` lists what a build may name, with these names as a build writes them.
 
 A claude build may also list a claude.ai connector as `cloud:<name>` in `mcp` (`docs/decisions.md`, Release 5). Validation checks only the name and the allowlist above; the connector itself is found at launch, a dry run too, in the output of `claude mcp list` (the line `claude.ai <name>`, any case). `JITSO REJECTED: no claude.ai connector named "<name>" (available: <names>)` (exit 3) means there is none; `jitso: could not list the claude.ai connectors: <reason>` (exit 3) means `claude mcp list` failed or took over a minute. A launch with a connector reads the owner's user settings layer and writes only overrides in its settings file; `settings.include` and `settings.exclude` do not apply to it.
+
+`prices` is the owner's price list for the USD estimate of `jitso close` (`docs/decisions.md`, Release 6); it beats the built-in table and is read only by `close` and `doctor`, so a problem in it never stops any other command. It maps a model id prefix (the longest match wins) to `input` and `output` (required) and `cache_read`, `cache_write_5m`, `cache_write_1h` (optional; left out they are 0.1x, 1.25x and 2x the input price), all in US$ per million tokens. `prices_as_of` is a date written `YYYY-MM-DD`; it replaces the table's date in the cost line and in the doctor line. An invalid block is exit 3, `jitso: ~/.jitso/jitso.yaml is invalid: <problem>`, before `close` touches the terminal:
+
+| Input | Problem text |
+|---|---|
+| `prices` is not a mapping | `prices must be a mapping of model id prefix to a price mapping` |
+| an entry is not a mapping | `prices.<m> must be a mapping with input and output` |
+| an entry lacks `input` or `output` | `prices.<m> must give input and output` |
+| a key other than the five | `prices.<m> has an unknown key <k> (use input, output, cache_read, cache_write_5m, cache_write_1h)` |
+| a price that is not a number of at least 0 | `prices.<m>.<key> must be a number of at least 0` |
+| `prices_as_of` is not a date | `prices_as_of must be a date written YYYY-MM-DD` |
 
 ## The build file
 
@@ -143,6 +154,10 @@ Key: R required, O optional (validated when present), U optional and unused by t
 | `subagents` | list of kebab-case names, each a subagent-tier build | O | E | `subagents must be a list of kebab-case names`; `subagent "<s>" is not a subagent-tier build`; `a subagent-tier build cannot list subagents` |
 | listed subagent status | each listed subagent is `approved`; a draft worker may also list drafts | L | n/a | launch: `JITSO REJECTED: build "<w>" lists subagent "<s>", which is <status>, not approved`; validate: `subagent "<s>" is <status>, not approved` |
 | `version`, `role`, `type`, `work_kind`, `mode_default`, `agents_md` | free text; `agents_md: exclude` launches `claude` with `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` | O | U | none |
+
+### Keys the schema does not know
+
+The keys a build file may carry are the ones in the table above plus `budget.tokens` and `budget.usd_list_cap`. Any other key, at the top level or inside `budget`, is unknown. In a draft it is a problem, `unknown key "<k>"` (written `budget.<k>` inside `budget`), with ` (did you mean "<x>"?)` when the key is an alias (`skills`, `skill` for `skills_first`; `servers` for `mcp`) or within edit distance 2 of a known key; a draft with an unknown key is not kept by `build draft` and a draft on disk does not launch. In a saved build it is one stderr warning per key from `build validate`, `build list` and `launch`, `jitso: warning: build <file> has an unknown key "<k>"[ (did you mean "<x>"?)]; it is ignored`, and the build stays valid.
 
 ### What each harness honors
 
@@ -170,13 +185,13 @@ Value types the rules above refer to:
 | required fields | any name that matches `^[a-z][a-z_]*$`; its value is checked against the pattern in the `fields` key of `jitso/jitso.yaml`, or generically when it has none |
 | `budget.tokens`, `budget.usd_list_cap` | numbers: the token ceiling and the list-price cap in US dollars of one launch. The budget is optional. With one, the card's sixth line starts `budget <n>k tokens (100%), list cap US$ <x.xx> | ` and the rules text names the card's budget as the ceiling; without one the card's sixth line is `reports to: <whom> | log .jitso/launches.jsonl`, the rules text leaves that sentence out and the `launch` event of the log has no `budget` key. The budget is a ceiling the session is told about, not enforced by jitso |
 
-Unknown keys are accepted and ignored by the build validator. That includes `success`, a key that builds used to carry as documentation and that no longer exists. `jitso launch --field <name>=<value>` is the one place an unknown field name is rejected: `unknown field "<f>" for build "<id>"`.
+Unknown keys are not part of the schema (see "Keys the schema does not know" above): a draft with one is rejected, a saved build with one warns and stays valid. `success`, a key that builds used to carry as documentation and that no longer exists, is one of them. `jitso launch --field <name>=<value>` is the one place an unknown field name is rejected: `unknown field "<f>" for build "<id>"`.
 
 ## Rules text
 
 The `--field` values of a launch are written for the session. `brief.md` gets a block `## Fields` with one `- <key>: <value>` line per field, sorted by key, after the brief text and before the rules text, so the rules stay last; a launch with no field has no block. The launch event of `.jitso/launches.jsonl` gets a `fields` object of key to value, and has no `fields` key when the launch has none. A value is checked as before, and no field value may hold a control character, so a value stays on its one line: a project pattern does not lift that ban. The contract cases under `launch/fields` pin the block, the event and the ban.
 
-A project has no rules files. Every launch appends JITSO's short rules text to the end of the session's `brief.md`, after one blank line; the text is `card.Rules` in `internal/card`, and the contract case `launch/direct/brief-md-ends-with-the-direct-rules` pins the direct wording (`launch/fleet/brief-md-ends-with-the-fleet-rules` the fleet one).
+A project has no rules files. Every launch appends JITSO's short rules text to the end of the session's `brief.md`, after one blank line; the text is `card.Rules` in `internal/card`, and the contract case `launch/direct/brief-md-ends-with-the-direct-rules` pins the direct wording (`launch/fleet/brief-md-ends-with-the-fleet-rules` the fleet one). A cloud launch appends `card.RulesCloud` instead (`launch/cloud-session/card-and-note-lines`).
 
 ## Starting a build
 
@@ -211,3 +226,17 @@ A draft is a build that is not saved yet: the file `<primary>/.jitso/drafts/<id>
 ## Checking builds
 
 `jitso build validate` checks every build file of the project against this project's allowlists and instruction sections, and also reports what only a launch would reject (a harness with no adapter, a listed subagent that is not approved). `jitso build validate <id>` checks the winner of one id and the files it shadows. It lists every problem of every file instead of stopping at the first, and an invalid file of the project is a finding here, not the exit 3 that other commands give. Exit codes: 0 when every checked build is ok, 2 when one is invalid or the id is unknown, 3 when the environment is wrong (outside a git checkout, an invalid `jitso/jitso.yaml`).
+
+## Cloud launches
+
+`jitso launch --cloud` (`docs/decisions.md`, Release 6) runs a build as a Claude Code cloud session. It is a launch flag, not a build field, and it refuses, with exit 2 and nothing written, what the cloud cannot honor. The refusals that come from the build are `JITSO REJECTED: --cloud needs a build that runs in Claude Code: build "<id>" has harness <h>` and `JITSO REJECTED: --cloud cannot carry build "<id>": <problems joined by "; ">`, where a problem is one of:
+
+| The build has | Problem text |
+|---|---|
+| a `user:<n>` skill (a shadowed one does not count) | `user skill "user:<n>" lives on this machine` |
+| a `user:<n>` server | `user mcp server "user:<n>" lives on this machine` |
+| `subagents` | `subagents reach claude through a flag the cloud drops` |
+| `tools` | `tools reach claude through a flag the cloud drops` |
+| `agents_md: exclude` | `agents_md: exclude reaches claude through a variable the cloud drops` |
+
+The flag itself is refused as `--cloud launches only in direct mode: a fleet worker needs an Orca terminal` (fleet mode), `--cloud does not take --run or --task`, and `--allow-unpushed needs --cloud`. `mcp` servers of the project and `cloud:<name>` connectors are allowed and warn. The git checks that follow (a branch, a GitHub remote, a pushed commit) are exit 3 and are in `docs/decisions.md`.

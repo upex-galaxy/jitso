@@ -122,6 +122,9 @@ func runBuildDraft(ctx *Context, args []string) error {
 	if err := drafts.Put(root.Primary, f.ID, data); err != nil {
 		return err
 	}
+	for _, w := range f.Warnings() {
+		ctx.Warn(w)
+	}
 	next := "launch it with --build " + f.ID + "; keep it with jitso build save " + f.ID
 	if target != "" {
 		// It names what the target holds, so it stays a draft here.

@@ -1,0 +1,105 @@
+{
+  "id": "fleet/marks-the-callers-row",
+  "title": "jitso fleet marks the caller own row (you) in the table and \"self\": true in --json, found by JITSO_LAUNCH_ID or by ORCA_TERMINAL_HANDLE; no other row carries the mark",
+  "source": [
+    "intended: docs/decisions.md, Release 6 (own handle and launch id)"
+  ],
+  "orca": {
+    "listed": [
+      "term_a",
+      "term_b"
+    ]
+  },
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T100000-aaaa\",\"parent\":null,\"root\":\"L20261113T100000-aaaa\",\"depth\":0,\"ts\":\"2026-11-13T10:00:00.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"name\":\"alpha\",\"role\":\"operator\",\"type\":\"scanner\",\"harness\":\"claude\",\"repo\":\"p\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_a\",\"title\":\"t [jitso:L20261113T100000-aaaa]\"}}\n{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T100100-bbbb\",\"parent\":null,\"root\":\"L20261113T100100-bbbb\",\"depth\":0,\"ts\":\"2026-11-13T10:00:00.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"name\":\"beta\",\"role\":\"operator\",\"type\":\"scanner\",\"harness\":\"claude\",\"repo\":\"p\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_b\",\"title\":\"t [jitso:L20261113T100100-bbbb]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "fleet"
+      ],
+      "env": {
+        "JITSO_LAUNCH_ID": "L20261113T100100-bbbb"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^L20261113T100100-bbbb \\(you\\)  beta"
+          },
+          {
+            "not_regex": "L20261113T100000-aaaa \\(you\\)"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "fleet"
+      ],
+      "env": {
+        "ORCA_TERMINAL_HANDLE": "term_a"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^L20261113T100000-aaaa \\(you\\)  alpha"
+          },
+          {
+            "not_regex": "L20261113T100100-bbbb \\(you\\)"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "fleet"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "not_contains": "(you)"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "fleet",
+        "--json"
+      ],
+      "env": {
+        "JITSO_LAUNCH_ID": "L20261113T100100-bbbb"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "\"id\": \"L20261113T100100-bbbb\",(?s:.*?)\"self\": true"
+          },
+          {
+            "not_regex": "(?s)\"self\": true.*\"self\": true"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "fleet",
+        "--json"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "not_contains": "\"self\""
+          }
+        ]
+      }
+    }
+  ]
+}

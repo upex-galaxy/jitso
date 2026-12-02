@@ -128,7 +128,7 @@
         ],
         "stdout": [
           {
-            "equals": "invalid refused draft .jitso/drafts/refused.yaml\n  user skill \"ghost\" has no SKILL.md under ~/.claude/skills/ghost\n  user skill \"local-skill\" has the name of a project skill\n  user mcp \"ghost\" is not defined in ~/.claude.json\n  user mcp \"dbhub\" has the name of a project mcp server\n  user mcp \"literal\" has a literal value in env TOKEN: use ${VAR}, or list literal/TOKEN in literal_env of ~/.jitso/jitso.yaml\n  user mcp \"login\" uses OAuth, which a launch cannot carry\nchecked 1 builds: 0 ok, 1 invalid\n"
+            "equals": "invalid refused draft .jitso/drafts/refused.yaml\n  user skill \"ghost\" has no SKILL.md under ~/.claude/skills/ghost\n  user mcp \"ghost\" is not defined in ~/.claude.json\n  user mcp \"dbhub\" has the name of a project mcp server\n  user mcp \"literal\" has a literal value in env TOKEN: use ${VAR}, or list literal/TOKEN in literal_env of ~/.jitso/jitso.yaml\n  user mcp \"login\" uses OAuth, which a launch cannot carry\nchecked 1 builds: 0 ok, 1 invalid\n"
           }
         ]
       }
