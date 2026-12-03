@@ -87,7 +87,7 @@ func Parse(argv []string) (Args, error) {
 			name = flag[2:]
 		}
 		if !slices.Contains(valueFlags, name) {
-			return Args{}, fail.Rejected(`unknown argument "` + flag + `"`)
+			return Args{}, fail.UnknownArgument(flag)
 		}
 		if i+1 >= len(argv) || strings.HasPrefix(argv[i+1], "--") {
 			return Args{}, fail.Rejected("--" + name + " needs a value")

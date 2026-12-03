@@ -1,0 +1,78 @@
+{
+  "id": "cli/several-flags-in-one-argument",
+  "title": "a subcommand that reads the adoption flags gives the same hint for an unknown argument that starts with -- and holds whitespace",
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), several flags in one argument"
+  ],
+  "steps": [
+    {
+      "run": [
+        "build",
+        "validate",
+        "--all --json"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stderr": [
+          "JITSO REJECTED: unknown argument \"--all --json\" (several flags in one argument? zsh does not split $VAR; pass them as separate words)",
+          {
+            "line_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "install",
+        "skill",
+        "--scope user --force"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stderr": [
+          "unknown argument \"--scope user --force\" (several flags in one argument? zsh does not split $VAR; pass them as separate words)"
+        ]
+      }
+    },
+    {
+      "run": [
+        "build",
+        "validate",
+        "--all"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stderr": [
+          "JITSO REJECTED: unknown argument \"--all\"",
+          {
+            "not_contains": "several flags"
+          }
+        ]
+      }
+    }
+  ]
+}

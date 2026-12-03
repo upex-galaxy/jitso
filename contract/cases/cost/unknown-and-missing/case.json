@@ -1,0 +1,109 @@
+{
+  "id": "cost/unknown-and-missing",
+  "title": "an id no source knows, a launch with no readable transcript and a path with no file are JITSO REJECTED with exit 3 and write nothing",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), jitso cost"
+  ],
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"transcript_path\":\"{{HOME}}/gone/s.jsonl\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_fake\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "cost",
+        "L20261114T101010-b4c8"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "JITSO REJECTED: unknown launch L20261114T101010-b4c8",
+          {
+            "line_count": 1
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    },
+    {
+      "run": [
+        "cost",
+        "L20261113T142233-a3f9"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "JITSO REJECTED: launch L20261113T142233-a3f9 has no readable transcript",
+          {
+            "line_count": 1
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    },
+    {
+      "run": [
+        "cost",
+        "0b6f1c2e-5d34-4f7a-9c1d-2e8a7b6c5d4e"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "JITSO REJECTED: no transcript for \"0b6f1c2e-5d34-4f7a-9c1d-2e8a7b6c5d4e\" (not a session id under {{HOME}}/.claude/projects, not a launch id)",
+          {
+            "line_count": 1
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    },
+    {
+      "run": [
+        "cost",
+        "{{HOME}}/nope/s.jsonl"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "JITSO REJECTED: transcript file not found: {{HOME}}/nope/s.jsonl",
+          {
+            "line_count": 1
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    }
+  ]
+}

@@ -33,7 +33,13 @@ The second line comes from the launch's `transcript_path` and every `*.jsonl` un
 
 (`term_fake` is the handle of the fake Orca this was measured with; yours is a real handle.) Running it again for an ended launch keeps the first end event, still closes the terminal and prints the same line. An id that is not in the log is `JITSO REJECTED: unknown launch <id>`. The argument must be a full launch id; anything else, including `--help`, is `JITSO REJECTED: usage: jitso close <launch_id>`.
 
+When the launch was a draft that the log shows launched two or more times, close also prints on stderr `jitso: note: draft <id> launched <N> times; save it with jitso build save <id>`. Run that command to keep the build; nothing is lost by ignoring it.
+
 Close a worker when its report is in and you have read it. Do not close a launch you did not start unless the human asks.
+
+## `jitso cost <transcript path|session id|launch id>`
+
+Prices a transcript with the estimator of `close`, for sessions `close` never sees (your own, its subagents). The argument is a path to a Claude Code `.jsonl` transcript, a Claude session id (found as `<id>.jsonl` under `~/.claude/projects/`) or a launch id (its `transcript_path` from the log). Every `*.jsonl` in `<transcript without .jsonl>/subagents/` is added. Output is the `tokens:` and `cost:` lines of `close`, then `subagents: <n> transcript(s) included` when there were any. It writes nothing and does not call Orca. No argument, two, or a flag is `JITSO REJECTED: usage: jitso cost <transcript|session-id|launch-id>` (exit 2); an id or path that names no readable transcript is `JITSO REJECTED: ...` with exit 3.
 
 ## `jitso reap [--run <run>]...`
 

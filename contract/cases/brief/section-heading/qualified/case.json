@@ -1,0 +1,56 @@
+{
+  "id": "brief/section-heading/qualified",
+  "title": "a heading that starts with the section name as a whole word counts, whatever follows it",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), a section heading may carry a qualifier"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      }
+    }
+  },
+  "for_each": {
+    "var": "heading",
+    "values": [
+      "## Goal (the entry point)",
+      "## Goal: find the entry point",
+      "## Goal - find it",
+      "## goal and more",
+      "## Goal, in short",
+      "### GOAL."
+    ]
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "stdout": [
+          "dry run: nothing was written"
+        ],
+        "registry": {
+          "count": 0
+        }
+      }
+    }
+  ]
+}

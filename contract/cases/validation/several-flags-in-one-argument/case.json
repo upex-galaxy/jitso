@@ -1,0 +1,90 @@
+{
+  "id": "validation/several-flags-in-one-argument",
+  "title": "an unknown launch argument that starts with -- and holds whitespace is rejected by name with a hint that the shell did not split it",
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), several flags in one argument"
+  ],
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build haiku-explorer --brief b.md --mode direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stderr": [
+          "JITSO REJECTED: unknown argument \"--build haiku-explorer --brief b.md --mode direct\" (several flags in one argument? zsh does not split $VAR; pass them as separate words)",
+          {
+            "line_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/b.md",
+        "--mode",
+        "direct",
+        "--bogus"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stderr": [
+          "unknown argument \"--bogus\"",
+          {
+            "not_contains": "several flags"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/b.md",
+        "--mode",
+        "direct",
+        "two words"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stderr": [
+          "unknown argument \"two words\"",
+          {
+            "not_contains": "several flags"
+          }
+        ]
+      }
+    }
+  ]
+}

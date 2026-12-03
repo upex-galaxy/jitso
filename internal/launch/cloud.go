@@ -291,7 +291,7 @@ func runCloud(a Args, d Deps, p profile.Profile) error {
 			return err
 		}
 	} else {
-		failures = brief.Check(briefText, a.BriefLanguage, citedIn(target.Primary, d.Root.Primary))
+		failures = brief.Check(briefText, a.BriefLanguage, citedIn(a, target, d.Root.Primary))
 	}
 	for _, f := range failures {
 		d.Warn("jitso: warning: " + f.Warning())

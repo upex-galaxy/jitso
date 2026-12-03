@@ -1,6 +1,6 @@
 {
   "id": "brief/section-heading/malformed",
-  "title": "a heading that is not a markdown heading of exactly the section name does not count and warns",
+  "title": "a heading that is not a markdown heading, or whose first word only starts with the section name, does not count and warns",
   "tags": [
     "posix"
   ],
@@ -20,8 +20,8 @@
     "values": [
       "Goal",
       "####### Goal",
-      "## Goal and more",
       "## Goals",
+      "## Goalie",
       "- Goal"
     ]
   },

@@ -52,7 +52,7 @@ func runArsenal(ctx *Context, args []string) error {
 			i++
 			repo = &args[i]
 		default:
-			return fail.Rejectedf(`unknown argument "%s"`, a)
+			return fail.UnknownArgument(a)
 		}
 	}
 	root, err := ctx.HomeProject()

@@ -15,6 +15,8 @@ package fail
 import (
 	"errors"
 	"fmt"
+	"strings"
+	"unicode"
 )
 
 // Exit codes of the CLI.
@@ -137,4 +139,19 @@ func Text(err error) string {
 		return e.Error()
 	}
 	return EnvPrefix + err.Error()
+}
+
+// SeveralFlagsHint is appended to the rejection of an unknown argument that
+// looks like several flags the shell did not split (zsh does not split $VAR).
+const SeveralFlagsHint = " (several flags in one argument? zsh does not split $VAR; pass them as separate words)"
+
+// UnknownArgument is the rejection of an argument no command takes:
+// `unknown argument "<word>"`, and when the word starts with -- and holds
+// whitespace, the hint that several flags travelled as one word.
+func UnknownArgument(word string) error {
+	text := `unknown argument "` + word + `"`
+	if strings.HasPrefix(word, "--") && strings.IndexFunc(word, unicode.IsSpace) >= 0 {
+		text += SeveralFlagsHint
+	}
+	return Rejected(text)
 }

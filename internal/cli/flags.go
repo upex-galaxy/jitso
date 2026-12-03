@@ -81,7 +81,7 @@ func ParseFlags(args []string, accept FlagSet) (flags Flags, rest []string, err 
 		}
 		at := slices.IndexFunc(flagNames, func(f flagName) bool { return f.name == word })
 		if at < 0 || accept&flagNames[at].bit == 0 {
-			return Flags{}, nil, fail.Rejected(`unknown argument "` + word + `"`)
+			return Flags{}, nil, fail.UnknownArgument(word)
 		}
 		switch flagNames[at].bit {
 		case FlagScope:
@@ -149,5 +149,5 @@ func RejectExtra(rest []string) error {
 	if len(rest) == 0 {
 		return nil
 	}
-	return fail.Rejected(`unknown argument "` + rest[0] + `"`)
+	return fail.UnknownArgument(rest[0])
 }

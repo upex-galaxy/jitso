@@ -1,0 +1,69 @@
+{
+  "id": "cost/usage",
+  "title": "cost wants exactly one argument: none, two or a flag is a usage rejection with exit 2",
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), jitso cost"
+  ],
+  "steps": [
+    {
+      "run": [
+        "cost"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "JITSO REJECTED: usage: jitso cost <transcript|session-id|launch-id>",
+          {
+            "line_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "cost",
+        "a",
+        "b"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "JITSO REJECTED: usage: jitso cost <transcript|session-id|launch-id>",
+          {
+            "line_count": 1
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "cost",
+        "--json"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "JITSO REJECTED: usage: jitso cost <transcript|session-id|launch-id>",
+          {
+            "line_count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

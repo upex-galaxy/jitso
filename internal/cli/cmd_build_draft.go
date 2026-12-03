@@ -56,7 +56,7 @@ func draftArgs(args []string) (source string, repo *string, err error) {
 			continue
 		}
 		if have || (a != drafts.Stdin && strings.HasPrefix(a, "-")) {
-			return "", nil, fail.Rejectedf(`unknown argument "%s"`, a)
+			return "", nil, fail.UnknownArgument(a)
 		}
 		source, have = a, true
 	}

@@ -28,7 +28,7 @@ func runBuildList(ctx *Context, args []string) error {
 	showDrafts := false
 	for _, a := range args {
 		if a != "--drafts" {
-			return fail.Rejectedf(`unknown argument "%s"`, a)
+			return fail.UnknownArgument(a)
 		}
 		showDrafts = true
 	}

@@ -33,13 +33,13 @@ func discardTarget(args []string) (id string, all bool, err error) {
 	have := false
 	for _, a := range args {
 		if have {
-			return "", false, fail.Rejectedf(`unknown argument "%s"`, a)
+			return "", false, fail.UnknownArgument(a)
 		}
 		switch {
 		case a == "--all":
 			all = true
 		case strings.HasPrefix(a, "-"):
-			return "", false, fail.Rejectedf(`unknown argument "%s"`, a)
+			return "", false, fail.UnknownArgument(a)
 		default:
 			id = a
 		}

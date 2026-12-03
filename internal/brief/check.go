@@ -199,11 +199,14 @@ func declaredOutputs(text string) map[string]bool {
 }
 
 // sectionPatterns are, per required section, the pattern
-// /^#{1,6}\s*<name>\s*:?\s*$/im. \s may cross a line break.
+// /^#{1,6}\s*<name>(?:$|[^\p{L}\p{N}_])/im: a heading counts when it starts with
+// the section name as a whole word, so a colon, a parenthesis or any text may
+// follow it ("## Scope (fix all of these)") and "## Scoped" does not count.
+// \s may cross a line break.
 func sectionPatterns() []*regexp.Regexp {
 	out := make([]*regexp.Regexp, len(RequiredSections))
 	for i, name := range RequiredSections {
-		out[i] = regexp.MustCompile(`(?m)^#{1,6}` + jsSpace + `*` + anyCase(name) + jsSpace + `*:?` + jsSpace + `*$`)
+		out[i] = regexp.MustCompile(`(?m)^#{1,6}` + jsSpace + `*` + anyCase(name) + `(?:$|[^\p{L}\p{N}_])`)
 	}
 	return out
 }

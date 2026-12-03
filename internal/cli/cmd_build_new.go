@@ -54,7 +54,7 @@ func parseNewArgs(args []string) (id, tier string, err error) {
 			i++
 			tier = args[i]
 		case haveID || strings.HasPrefix(w, "-"):
-			return "", "", fail.Rejectedf(`unknown argument "%s"`, w)
+			return "", "", fail.UnknownArgument(w)
 		default:
 			id, haveID = w, true
 		}

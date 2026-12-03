@@ -1,0 +1,40 @@
+{
+  "id": "brief/section-heading/name-must-be-a-whole-word",
+  "title": "a heading whose first word only starts with the section name does not count and warns",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), a section heading may carry a qualifier"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scoped\n\nRead only. Look at `src/sync.ts` and `docs/guide.md` and nothing outside the repo. Do not change any file.\n\n## Done whenever\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report formatting\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "equals": "jitso: warning: brief sections: missing section: Scope, Done when, Report format\n"
+          }
+        ],
+        "registry": {
+          "count": 0
+        }
+      }
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -190,7 +191,7 @@ func Run(a Args, d Deps) error {
 			return err
 		}
 	} else {
-		failures = brief.Check(briefText, a.BriefLanguage, citedIn(target.Primary, d.Root.Primary))
+		failures = brief.Check(briefText, a.BriefLanguage, citedIn(a, target, d.Root.Primary))
 	}
 	// The brief checks are advice: each failed one is a warning.
 	for _, f := range failures {
@@ -326,10 +327,28 @@ func checkTarget(a Args, d Deps, target Target) (asked bool, err error) {
 }
 
 // citedIn is the existence probe of a brief's cited paths: a relative path
-// may be a file of the target repository or of the home one.
-func citedIn(target, home string) func(string) bool {
-	inTarget, inHome := brief.Exists(target), brief.Exists(home)
-	return func(path string) bool { return inTarget(path) || inHome(path) }
+// may be a file of the folder the worker runs in (a --worktree path:<folder>),
+// of the target repository's primary checkout or of the home one, probed in
+// that order.
+func citedIn(a Args, target Target, home string) func(string) bool {
+	probes := []func(string) bool{brief.Exists(target.Primary), brief.Exists(home)}
+	if folder := worktreeFolder(a); folder != "" {
+		probes = append([]func(string) bool{brief.Exists(folder)}, probes...)
+	}
+	return func(path string) bool {
+		return slices.ContainsFunc(probes, func(exists func(string) bool) bool { return exists(path) })
+	}
+}
+
+// worktreeFolder is the folder of a --worktree path:<folder> selector, "" for
+// any other selector (id:, a name, none) or a relative path.
+func worktreeFolder(a Args) string {
+	selector := deref(a.Worktree)
+	path, ok := trust.SelectorPath(selector)
+	if !ok || !strings.HasPrefix(selector, "path:") || !filepath.IsAbs(path) {
+		return ""
+	}
+	return project.Real(path)
 }
 
 // readTarget is the text of a pointer brief: the target is resolved inside the

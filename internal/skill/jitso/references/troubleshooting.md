@@ -10,6 +10,7 @@ Two prefixes tell you whose problem it is. `JITSO REJECTED: <reason>` (exit 2) m
 | `--mode must be direct or fleet` | `--mode` is required and has no default. A build's `mode_default` is not used |
 | `fleet mode requires --run` | fleet needs an existing Orca Run. Direct mode needs none |
 | `--task is not accepted in fleet mode: JITSO creates the Task from the brief` | drop `--task`: the launcher creates the Task from the launch folder's `brief.md` |
+| `unknown argument "<x>" (several flags in one argument? ...)` | one word held several flags, usually an unquoted `$VAR` in zsh, which does not split it. Pass the flags as separate words |
 | `unknown argument "<x>"` | a flag `launch` does not have, a stray word, or an old spelling such as `--preset`. `--help` after the first word ends here too (as the first word it prints the usage) |
 | `--<name> needs a value` | the flag is the last word, or the next word starts with `--` (a value may not) |
 | `jitso: warning: --mcp-exclude "<name>" is not an MCP server of build <id>; nothing excluded` | a warning, exit 0: the build does not list that name, so nothing was left out. A `(did you mean "<server>"?)` hint means the name differs only by case. Fix the name if you meant to drop a server |

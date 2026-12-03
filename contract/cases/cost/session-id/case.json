@@ -1,0 +1,45 @@
+{
+  "id": "cost/session-id",
+  "title": "cost finds a Claude session id as <id>.jsonl in a project folder under ~/.claude/projects, subagents included",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), jitso cost"
+  ],
+  "home": {
+    "files": {
+      ".claude/projects/-work-app/0b6f1c2e-5d34-4f7a-9c1d-2e8a7b6c5d4e.jsonl": {
+        "from": "transcript.jsonl"
+      },
+      ".claude/projects/-work-app/0b6f1c2e-5d34-4f7a-9c1d-2e8a7b6c5d4e/subagents/agent-a.jsonl": {
+        "from": "subagent.jsonl"
+      },
+      ".jitso/jitso.yaml": "version: 1\nprices_as_of: 2026-01-02\nprices:\n  claude-sonnet-5-5: { input: 2, output: 10, cache_read: 0.1, cache_write_5m: 2.5, cache_write_1h: 4 }\n  claude-haiku-5-5: { input: 0.1, output: 0.5, cache_read: 0.01, cache_write_5m: 0.125, cache_write_1h: 0.2 }\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "cost",
+        "0b6f1c2e-5d34-4f7a-9c1d-2e8a7b6c5d4e"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "equals": "tokens: input 2000000, cache write 1000000, cache read 2000000, output 1100000 (2 messages, 1 subagent transcripts)\ncost: ~US$ 7.20 estimated at API list prices of 2026-01-02 (not your plan's bill)\nsubagents: 1 transcript(s) included\n"
+          }
+        ],
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    }
+  ]
+}

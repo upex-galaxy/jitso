@@ -73,6 +73,7 @@ Aim for headings `Goal`, `Scope`, `Done when` and `Report format`, English, a le
 ## After a launch
 
 - `jitso close <launch id>` saves the screen footer, writes the end event and closes that terminal. It also prints the session's token counts when the transcript can be read.
+- `jitso cost <transcript path|session id|launch id>` prices any Claude Code transcript (your own, or a launch's) and its subagents with the same estimate as `close`.
 - `jitso reap` ends launches whose terminal is gone and lists workers no launch explains.
 - When a session ends, the SessionEnd hook writes its end event too. Details in `references/lifecycle.md`.
 

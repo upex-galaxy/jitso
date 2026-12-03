@@ -1,0 +1,139 @@
+{
+  "id": "launch/repo/cited-paths-resolve-in-the-worktree-first",
+  "title": "with --worktree path:<folder>, a brief may cite a file that only that worktree holds; a path no checkout holds is still warned about",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 7 (v0.13.0), brief paths resolve in the --worktree folder first"
+  ],
+  "intent": "Cited relative paths are probed in the worktree folder, then in the primary checkout of the target, then in the home checkout. The file lib/wt-only.ts is committed, a worktree is made, and the file is then removed from the primary checkout, so only the worktree holds it.",
+  "project": {
+    "files": {
+      ".jitso/briefs/wt.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Look at `src/sync.ts` and `docs/guide.md` and nothing outside the repo. Do not change any file. Also read `lib/wt-only.ts`.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n",
+      ".jitso/briefs/ghost.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Look at `src/sync.ts` and `docs/guide.md` and nothing outside the repo. Do not change any file. Also read `lib/wt-only.ts` and `src/ghost.ts`.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n"
+    }
+  },
+  "steps": [
+    {
+      "write": {
+        "project": {
+          "lib/wt-only.ts": "export const x = 1;\n"
+        }
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "add",
+          "lib/wt-only.ts"
+        ],
+        "cwd": "."
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "-q",
+          "-m",
+          "add the file"
+        ],
+        "cwd": "."
+      }
+    },
+    {
+      "git_worktree": {
+        "name": "linked"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_linked}}/lib/wt-only.ts",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "rm",
+          "-q",
+          "lib/wt-only.ts"
+        ],
+        "cwd": "."
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "-q",
+          "-m",
+          "remove the file"
+        ],
+        "cwd": "."
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "lib/wt-only.ts",
+            "exists": false
+          },
+          {
+            "path": "{{WORKTREE_linked}}/lib/wt-only.ts",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/wt.md",
+        "--mode",
+        "direct",
+        "--worktree",
+        "path:{{WORKTREE_linked}}",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "stdout": [
+          "dry run: nothing was written"
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/ghost.md",
+        "--mode",
+        "direct",
+        "--worktree",
+        "path:{{WORKTREE_linked}}",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "regex": "^jitso: warning: brief paths: cited path does not exist: src/ghost\\.ts\\. [^\\n]*\\n$"
+          }
+        ]
+      }
+    }
+  ]
+}

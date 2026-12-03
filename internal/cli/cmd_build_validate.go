@@ -35,7 +35,7 @@ func runBuildValidate(ctx *Context, args []string) error {
 	id := ""
 	for i, a := range args {
 		if i > 0 || strings.HasPrefix(a, "-") {
-			return fail.Rejected(`unknown argument "` + a + `"`)
+			return fail.UnknownArgument(a)
 		}
 		id = a
 	}

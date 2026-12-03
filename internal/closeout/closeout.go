@@ -90,7 +90,7 @@ func Run(id string, d Deps) (string, error) {
 		return "", fail.Rejectedf("unknown launch %s", id)
 	}
 	if _, isCloud := l.Launch.Get("cloud"); isCloud {
-		return closeCloud(l, d)
+		return closeCloud(l, launches, d)
 	}
 	handle, ok := l.Launch.String("orca.terminal")
 	if !ok {
@@ -145,8 +145,9 @@ func Run(id string, d Deps) (string, error) {
 		if err := record(l, footer, totals, cost, d); err != nil {
 			return "", err
 		}
+		d.noteDraft(launches, l)
 		if totals != nil {
-			line += "\n" + tokensLine(totals) + "\n" + costLine(estimate)
+			line += "\n" + TokensLine(totals) + "\n" + CostLine(estimate)
 			if tree := treeLine(launches, l, cost); tree != "" {
 				line += "\n" + tree
 			}
@@ -168,9 +169,9 @@ func markClosing(stateDir, id string) (func(), error) {
 	return func() { _ = os.Remove(path) }, nil
 }
 
-// costLine is the estimate line: the amount and the date of the prices, or why
+// CostLine is the estimate line: the amount and the date of the prices, or why
 // there is none.
-func costLine(e usage.Estimate) string {
+func CostLine(e usage.Estimate) string {
 	switch {
 	case e.Known():
 		return fmt.Sprintf("cost: ~US$ %.2f estimated at API list prices of %s (not your plan's bill)", e.USD, e.AsOf)
@@ -240,7 +241,7 @@ func treeLine(launches []registry.Launch, l *registry.Launch, cost *registry.Cos
 // machine, so nothing is read or closed: the end event has null tokens, and
 // the text says that only claude.ai/code stops the session and that its cost
 // is not a figure jitso can read.
-func closeCloud(l *registry.Launch, d Deps) (string, error) {
+func closeCloud(l *registry.Launch, launches []registry.Launch, d Deps) (string, error) {
 	where := "cloud session, address not captured"
 	if url, ok := l.Launch.String("cloud.url"); ok && url != "" {
 		where = "cloud session " + url
@@ -252,10 +253,12 @@ func closeCloud(l *registry.Launch, d Deps) (string, error) {
 	if err := record(l, footerText{}, nil, nil, d); err != nil {
 		return "", err
 	}
+	d.noteDraft(launches, l)
 	return line + "\ncost: not available for a cloud session (it counts against the plan's usage)", nil
 }
 
-func tokensLine(t *usage.Totals) string {
+// TokensLine is the line of the token counts.
+func TokensLine(t *usage.Totals) string {
 	return fmt.Sprintf("tokens: input %d, cache write %d, cache read %d, output %d (%d messages, %d subagent transcripts)",
 		t.Input, t.CacheWrite, t.CacheRead, t.Output, t.Messages, t.SubagentFiles)
 }
@@ -277,12 +280,24 @@ func readTokens(l *registry.Launch, d Deps) (*usage.Totals, error) {
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	total, err := sumFile(path)
+	total, err := SumTranscript(path)
 	if err != nil {
 		if d.Warn != nil {
 			d.Warn("jitso: warning: could not read the transcript " + path + ": " + err.Error())
 		}
 		return nil, nil
+	}
+	return &total, nil
+}
+
+// SumTranscript is the totals of the transcript at path plus every *.jsonl
+// under <path without .jsonl>/subagents/, each counted in SubagentFiles. A
+// subagent file that cannot be read is skipped; the transcript itself is the
+// error.
+func SumTranscript(path string) (usage.Totals, error) {
+	total, err := sumFile(path)
+	if err != nil {
+		return usage.Totals{}, err
 	}
 	subs, _ := filepath.Glob(filepath.Join(strings.TrimSuffix(path, ".jsonl"), "subagents", "*.jsonl"))
 	for _, sub := range subs {
@@ -293,7 +308,7 @@ func readTokens(l *registry.Launch, d Deps) (*usage.Totals, error) {
 		total.Add(part)
 		total.SubagentFiles++
 	}
-	return &total, nil
+	return total, nil
 }
 
 func sumFile(path string) (usage.Totals, error) {
@@ -370,6 +385,37 @@ func record(l *registry.Launch, footer footerText, totals *usage.Totals, cost *r
 		})
 	}
 	return d.Store.Append(end)
+}
+
+// noteDraft prints the nudge to save a draft that was launched more than
+// once, when a close just ended launch l. It stays silent for a launch of a
+// saved build, for a draft launched once and for a draft whose file is gone
+// (saved or discarded since): the registry names the layer of each launch
+// (build_layer) and the file it read (build_file).
+func (d Deps) noteDraft(launches []registry.Launch, l *registry.Launch) {
+	if d.Warn == nil {
+		return
+	}
+	isDraft := func(x *registry.Launch) bool {
+		layer, _ := x.Launch.String("build_layer")
+		return layer == "draft"
+	}
+	if !isDraft(l) {
+		return
+	}
+	id, _ := l.Launch.String("build")
+	if file, _ := l.Launch.String("build_file"); id == "" || (file != "" && !isFile(file)) {
+		return
+	}
+	n := 0
+	for i := range launches {
+		if b, _ := launches[i].Launch.String("build"); b == id && isDraft(&launches[i]) {
+			n++
+		}
+	}
+	if n >= 2 {
+		d.Warn(fmt.Sprintf("jitso: note: draft %s launched %d times; save it with jitso build save %s", id, n, id))
+	}
 }
 
 func isFile(path string) bool {
