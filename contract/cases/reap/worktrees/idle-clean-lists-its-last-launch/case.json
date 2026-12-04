@@ -1,6 +1,9 @@
 {
   "id": "reap/worktrees/idle-clean-lists-its-last-launch",
   "title": "a pushed, clean linked worktree with no open launch is listed with the most recent launch that used it, and nothing is written",
+  "tags": [
+    "posix"
+  ],
   "source": [
     "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
   ],

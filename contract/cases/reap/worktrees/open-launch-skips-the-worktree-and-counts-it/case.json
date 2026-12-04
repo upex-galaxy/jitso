@@ -1,6 +1,9 @@
 {
   "id": "reap/worktrees/open-launch-skips-the-worktree-and-counts-it",
   "title": "a worktree used by an open launch (by cwd, or by the recorded worktree path) is not listed and is counted as in use",
+  "tags": [
+    "posix"
+  ],
   "source": [
     "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
   ],

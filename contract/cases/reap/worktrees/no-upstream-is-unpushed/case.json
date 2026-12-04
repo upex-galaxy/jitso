@@ -1,6 +1,9 @@
 {
   "id": "reap/worktrees/no-upstream-is-unpushed",
   "title": "a clean worktree whose branch has no upstream is unpushed",
+  "tags": [
+    "posix"
+  ],
   "source": [
     "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
   ],
