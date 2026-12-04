@@ -31,7 +31,7 @@ Decided by the owner on 2026-11-15 (`docs/decisions.md`).
 | Tags | SemVer `vMAJOR.MINOR.PATCH`; release candidates are `vMAJOR.MINOR.PATCH-rc.N` |
 | First tag | `v0.1.0` |
 | `0.x` | stay in `0.x` while the contract can still change |
-| `v1.0.0` | only after an attended real Orca run |
+| `v1.0.0` | only after an attended real Orca run (met: `docs/decisions.md`, section "Release 9 (v1.0.0)", which also lists the stable surface) |
 | `v2` | never without moving the module path to `/v2`: `go install` needs it |
 
 `package.sh` accepts any tag of the form `v<digits>.<digits>.<digits>` with an optional suffix, and the workflow treats a tag with a `-` as a prerelease.
