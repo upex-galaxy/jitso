@@ -205,9 +205,15 @@ func Argv(in harness.SpecInput) ([]string, error) {
 // CloudArgv is the argv of a cloud launch without its last word, the
 // description: the model and the effort travel (measured to reach the cloud
 // session), --permission-mode auto goes before --cloud, and nothing of the
-// local setup is passed because the cloud session reads none of it.
-func CloudArgv(model, effort string) []string {
-	return []string{"claude", "--model", model, "--effort", effort, "--permission-mode", "auto", "--cloud"}
+// local setup is passed because the cloud session reads none of it. A
+// non-empty env adds --settings with the cloud environment as the remote
+// default, before --cloud; no settings file is written.
+func CloudArgv(model, effort, env string) []string {
+	argv := []string{"claude", "--model", model, "--effort", effort, "--permission-mode", "auto"}
+	if env != "" {
+		argv = append(argv, "--settings", `{"remote":{"defaultEnvironmentId":"`+env+`"}}`)
+	}
+	return append(argv, "--cloud")
 }
 
 // MCPConfig is harness.CopyServers: the strict MCP file of a launch.

@@ -1,6 +1,6 @@
 {
   "id": "launch/cloud-session/help-lists-the-cloud-flags",
-  "title": "launch --help names --cloud and --allow-unpushed",
+  "title": "launch --help names --cloud, --allow-unpushed and --cloud-env",
   "source": [
     "intended: docs/decisions.md, Release 6 (jitso launch --cloud)"
   ],
@@ -18,6 +18,9 @@
           },
           {
             "contains": "\n  --allow-unpushed "
+          },
+          {
+            "contains": "\n  --cloud-env "
           }
         ]
       }

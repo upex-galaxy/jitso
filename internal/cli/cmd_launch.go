@@ -50,6 +50,7 @@ Launches a worker from a build (saved, or a draft) and a brief file: prints its 
   --brief-language en|es|any   the language the brief check expects (default en)
   --cloud                      run the session as a Claude Code cloud session (direct mode; the branch must be pushed to GitHub)
   --allow-unpushed             with --cloud: launch from the last pushed commit when the branch is not pushed
+  --cloud-env <env_id>         with --cloud: the Claude Code cloud environment to run in (default: cloud_environments in ~/.jitso/jitso.yaml, keyed by the repository's primary checkout)
   --dry-run                    check everything and print the card; open nothing, write nothing`
 
 func runLaunch(ctx *Context, argv []string) error {

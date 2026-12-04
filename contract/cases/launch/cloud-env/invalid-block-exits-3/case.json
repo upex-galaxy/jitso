@@ -1,0 +1,97 @@
+{
+  "id": "launch/cloud-env/invalid-block-exits-3",
+  "title": "an invalid cloud_environments block in ~/.jitso/jitso.yaml is exit 3 with the problem, before git, Orca or any file is touched, even with --cloud-env",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 8 (cloud environment)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n",
+      ".jitso/drafts/cloud-worker.yaml": "# A draft a cloud case writes.\nid: cloud-worker\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\n"
+    }
+  },
+  "orca": {
+    "screens": [
+      "Created cloud session\nView: https://claude.ai/code/session_01TEST"
+    ]
+  },
+  "for_each": {
+    "vars": [
+      "text",
+      "problem"
+    ],
+    "rows": [
+      [
+        "cloud_environments: [a]",
+        "cloud_environments must be a mapping of absolute repository path to environment id"
+      ],
+      [
+        "cloud_environments:\n  \"/abs/repo\": 3",
+        "cloud_environments./abs/repo must be an environment id like env_<id>"
+      ],
+      [
+        "cloud_environments:\n  \"/abs/repo\": env-abc",
+        "cloud_environments./abs/repo must be an environment id like env_<id>"
+      ],
+      [
+        "cloud_environments:\n  relative/repo: env_abc1",
+        "cloud_environments.relative/repo: the key must be an absolute path"
+      ]
+    ],
+    "ids": [
+      "not-a-mapping",
+      "value-not-a-string",
+      "value-not-an-env-id",
+      "relative-key"
+    ]
+  },
+  "home": {
+    "files": {
+      ".jitso/jitso.yaml": "version: 1\n{{text}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--cloud-env",
+        "env_Flag123",
+        "--build",
+        "cloud-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "jitso: ~/.jitso/jitso.yaml is invalid: {{problem}}\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".jitso/launches",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

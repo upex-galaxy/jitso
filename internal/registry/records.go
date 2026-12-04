@@ -81,6 +81,10 @@ type LaunchEvent struct {
 	// Cloud is set on a launch that runs as a Claude Code cloud session
 	// (jitso launch --cloud); the key is left out otherwise.
 	Cloud *Cloud `json:"cloud,omitempty"`
+	// CloudEnvironment is the Claude Code cloud environment id a cloud launch
+	// asked for (--cloud-env or the owner's default); the key is left out when
+	// none was chosen.
+	CloudEnvironment string `json:"cloud_environment,omitempty"`
 }
 
 // Cloud is the cloud key of a launch event. SessionID and URL are null when

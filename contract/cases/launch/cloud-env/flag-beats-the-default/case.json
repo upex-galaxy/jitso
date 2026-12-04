@@ -1,0 +1,175 @@
+{
+  "id": "launch/cloud-env/flag-beats-the-default",
+  "title": "--cloud-env wins over the owner default",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: docs/decisions.md, Release 8 (cloud environment)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": "## Goal\n\nFind where the sync entry point of this project is defined and explain in a few sentences how it is wired to the rest of the code.\n\n## Scope\n\nRead only. Do not change any file and do not leave the repository.\n\n## Done when\n\nYou can name the file and the line that defines the entry point, and you have checked it by reading the file.\n\n## Report format\n\nOne short paragraph with the file path, the line number and a one line summary of what it does.\n",
+      ".jitso/drafts/cloud-worker.yaml": "# A draft a cloud case writes.\nid: cloud-worker\nrole: operator\ntype: explorer\ndescription: A cloud worker.\nharness: claude\nmodel: claude-haiku-5-5\neffort: low\nroute_scope: [none]\nbudget: { tokens: 250000, usd_list_cap: 0.50 }\n"
+    }
+  },
+  "orca": {
+    "screens": [
+      "Created cloud session\nView: https://claude.ai/code/session_01TEST"
+    ]
+  },
+  "steps": [
+    {
+      "git": {
+        "args": [
+          "symbolic-ref",
+          "HEAD",
+          "refs/heads/main"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "add",
+          "docs/guide.md"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "--no-verify",
+          "-q",
+          "-m",
+          "first"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "init",
+          "--bare",
+          "-q",
+          "{{HOME}}/remote.git"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "remote",
+          "add",
+          "origin",
+          "https://github.com/x/y"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "config",
+          "url.{{HOME}}/remote.git.insteadOf",
+          "https://github.com/x/y"
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "push",
+          "-q",
+          "-u",
+          "origin",
+          "main"
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--cloud",
+        "--cloud-env",
+        "env_Flag123",
+        "--build",
+        "cloud-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "env": {
+        "JITSO_CLOUD_URL_TIMEOUT_S": "1"
+      },
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})",
+          "group": 1
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "contains": "\ncloud: environment env_Flag123 (from --cloud-env)\n"
+          }
+        ],
+        "registry": {
+          "count": 1,
+          "events": [
+            {
+              "at": 0,
+              "event": "launch",
+              "fields": {
+                "cloud_environment": "env_Flag123",
+                "flags": [
+                  "--model",
+                  "claude-haiku-5-5",
+                  "--effort",
+                  "low",
+                  "--permission-mode",
+                  "auto",
+                  "--settings",
+                  "{\"remote\":{\"defaultEnvironmentId\":\"env_Flag123\"}}",
+                  "--cloud"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "exec": "run_sh",
+      "launch": "{{LAUNCH_ID}}",
+      "expect": {
+        "exit": 0,
+        "claude": {
+          "ran": true,
+          "argv": [
+            "--model",
+            "claude-haiku-5-5",
+            "--effort",
+            "low",
+            "--permission-mode",
+            "auto",
+            "--settings",
+            "{\"remote\":{\"defaultEnvironmentId\":\"env_Flag123\"}}",
+            "--cloud",
+            {
+              "regex": "(?s)^JITSO L\\d{8}T\\d{6}-[0-9a-f]{4} \\|.*## JITSO rules\\n"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "home": {
+    "files": {
+      ".jitso/jitso.yaml": "version: 1\ncloud_environments:\n  \"{{PROJECT}}\": env_Home123\n"
+    }
+  }
+}

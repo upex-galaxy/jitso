@@ -9,6 +9,7 @@
 package launch
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -53,12 +54,18 @@ type Args struct {
 	// branch (--allow-unpushed, only with --cloud).
 	Cloud         bool
 	AllowUnpushed bool
+	// CloudEnv is the --cloud-env value, the Claude Code cloud environment
+	// the session runs in (only with --cloud); nil when not given.
+	CloudEnv *string
 }
+
+// CloudEnvPattern is what an environment id looks like.
+var CloudEnvPattern = regexp.MustCompile(`^env_[A-Za-z0-9]+$`)
 
 // valueFlags are the flags that take the next word as their value. A word
 // that starts with -- is never a value: the flag is missing its value
 // (defect N-26).
-var valueFlags = []string{"build", "brief", "mode", "run", "task", "parent", "worktree", "repo", "name", "mcp-exclude", "field", "brief-language"}
+var valueFlags = []string{"build", "brief", "mode", "run", "task", "parent", "worktree", "repo", "name", "mcp-exclude", "field", "brief-language", "cloud-env"}
 
 // Parse reads the words after `launch`. It rejects an unknown word, a flag
 // without a value (none left, or the next word starts with --), a malformed --field, a missing --build or --brief, a bad
@@ -128,6 +135,7 @@ func Parse(argv []string) (Args, error) {
 	}
 	a.Run, a.Task, a.Parent, a.Worktree = optional(values, "run"), optional(values, "task"), optional(values, "parent"), optional(values, "worktree")
 	a.Repo, a.Name = optional(values, "repo"), optional(values, "name")
+	a.CloudEnv = optional(values, "cloud-env")
 	return a, nil
 }
 
@@ -162,6 +170,14 @@ func (a Args) Check() error {
 	}
 	if a.AllowUnpushed && !a.Cloud {
 		return fail.Rejected("--allow-unpushed needs --cloud")
+	}
+	if a.CloudEnv != nil {
+		if !a.Cloud {
+			return fail.Rejected("--cloud-env needs --cloud")
+		}
+		if !CloudEnvPattern.MatchString(*a.CloudEnv) {
+			return fail.Rejected("--cloud-env must look like env_<id>")
+		}
 	}
 	if a.Cloud {
 		if a.Mode == ModeFleet {

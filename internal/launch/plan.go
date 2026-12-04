@@ -239,6 +239,9 @@ type EventInput struct {
 	Settings *registry.Settings
 	// Cloud is the cloud key of a cloud launch, nil for any other.
 	Cloud *registry.Cloud
+	// CloudEnvironment is the cloud environment id of a cloud launch, "" for
+	// none.
+	CloudEnvironment string
 }
 
 // Event is the launch event of in. flags is the argv without the program and,
@@ -299,6 +302,8 @@ func Event(in EventInput) *registry.LaunchEvent {
 		TrustDialog:    string(in.Trust),
 		Orca:           registry.OrcaRef{Run: in.Args.Run, Task: in.Args.Task, Title: in.Title},
 		Cloud:          in.Cloud,
+
+		CloudEnvironment: in.CloudEnvironment,
 	}
 	if in.Terminal != "" {
 		e.Orca.Terminal = &in.Terminal

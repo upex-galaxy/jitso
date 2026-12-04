@@ -239,4 +239,4 @@ A draft is a build that is not saved yet: the file `<primary>/.jitso/drafts/<id>
 | `tools` | `tools reach claude through a flag the cloud drops` |
 | `agents_md: exclude` | `agents_md: exclude reaches claude through a variable the cloud drops` |
 
-The flag itself is refused as `--cloud launches only in direct mode: a fleet worker needs an Orca terminal` (fleet mode), `--cloud does not take --run or --task`, and `--allow-unpushed needs --cloud`. `mcp` servers of the project and `cloud:<name>` connectors are allowed and warn. The git checks that follow (a branch, a GitHub remote, a pushed commit) are exit 3 and are in `docs/decisions.md`.
+The flag itself is refused as `--cloud launches only in direct mode: a fleet worker needs an Orca terminal` (fleet mode), `--cloud does not take --run or --task`, `--allow-unpushed needs --cloud` and `--cloud-env needs --cloud`. `mcp` servers of the project and `cloud:<name>` connectors are allowed and warn. The git checks that follow (a branch, a GitHub remote, a pushed commit) are exit 3 and are in `docs/decisions.md`.

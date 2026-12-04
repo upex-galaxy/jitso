@@ -185,8 +185,11 @@ func cloudProblems(b *catalog.Build) []string {
 }
 
 // cloudNotes are the lines printed after the card of a cloud launch.
-func cloudNotes(g cloudGit) []string {
+func cloudNotes(g cloudGit, env cloudEnv) []string {
 	notes := []string{"cloud: model and effort are passed to the cloud session (the effort is not verified there); settings, user skills, the pkg folder and mcp.json stay on this machine"}
+	if env.ID != "" {
+		notes = append(notes, "cloud: environment "+env.ID+" (from "+env.Source+")")
+	}
 	if g.Unpushed {
 		if g.Commit != "" {
 			notes = append(notes, "cloud: --allow-unpushed: the session starts from the last pushed commit "+short(g.Commit)+" of "+g.Branch+", not from your local commits")
@@ -195,6 +198,33 @@ func cloudNotes(g cloudGit) []string {
 		}
 	}
 	return notes
+}
+
+// cloudEnv is the Claude Code cloud environment a launch asked for: the id and
+// where it came from (cloudEnvFlag or cloudEnvConfig); ID is "" for none.
+type cloudEnv struct{ ID, Source string }
+
+const (
+	cloudEnvFlag   = "--cloud-env"
+	cloudEnvConfig = "cloud_environments in ~/.jitso/jitso.yaml"
+)
+
+// resolveCloudEnv is the environment of a cloud launch of the repository whose
+// primary checkout is primary: the flag, else the owner's default for that
+// repository, else none. The owner's block is read, and so checked, even when
+// the flag wins.
+func resolveCloudEnv(a Args, home, primary string) (cloudEnv, error) {
+	defaults, err := catalog.LoadCloudEnvironments(home)
+	if err != nil {
+		return cloudEnv{}, err
+	}
+	if a.CloudEnv != nil {
+		return cloudEnv{*a.CloudEnv, cloudEnvFlag}, nil
+	}
+	if id, ok := defaults[filepath.Clean(primary)]; ok {
+		return cloudEnv{id, cloudEnvConfig}, nil
+	}
+	return cloudEnv{}, nil
 }
 
 // cloudMCPWarnings are the warnings of the servers a cloud build names.
@@ -265,6 +295,10 @@ func runCloud(a Args, d Deps, p profile.Profile) error {
 		return fail.Rejectedf(`--cloud cannot carry build "%s": %s`, b.ID, strings.Join(problems, "; "))
 	}
 	target := d.target()
+	env, err := resolveCloudEnv(a, d.Home, target.Primary)
+	if err != nil {
+		return err
+	}
 	git := d.Git
 	if git == nil {
 		git = execGit
@@ -336,7 +370,7 @@ func runCloud(a Args, d Deps, p profile.Profile) error {
 			return err
 		}
 	}
-	notes := cloudNotes(facts)
+	notes := cloudNotes(facts, env)
 	if a.DryRun {
 		for _, w := range cloudMCPWarnings(mcp, "") {
 			d.Warn(w)
@@ -352,7 +386,7 @@ func runCloud(a Args, d Deps, p profile.Profile) error {
 		}
 		return nil
 	}
-	return executeCloud(cloudLaunch{args: a, profile: p, mcp: mcp, briefText: briefText, id: id, name: name, card: cardText, lineage: lineage, git: facts, notes: notes}, d)
+	return executeCloud(cloudLaunch{args: a, profile: p, mcp: mcp, briefText: briefText, id: id, name: name, card: cardText, lineage: lineage, git: facts, notes: notes, env: env}, d)
 }
 
 type cloudLaunch struct {
@@ -365,6 +399,7 @@ type cloudLaunch struct {
 	lineage   Lineage
 	git       cloudGit
 	notes     []string
+	env       cloudEnv
 }
 
 // executeCloud writes the launch folder (brief.md, card.txt, run.sh), starts
@@ -397,7 +432,7 @@ func executeCloud(c cloudLaunch, d Deps) (err error) {
 
 	b := c.profile.Build
 	briefFile := filepath.Join(dir, FileBrief)
-	argv := claude.CloudArgv(c.profile.Model, c.profile.Effort)
+	argv := claude.CloudArgv(c.profile.Model, c.profile.Effort, c.env.ID)
 	script, err := shell.RunScriptCat(nil, argv, briefFile)
 	if err != nil {
 		return err
@@ -453,7 +488,7 @@ func executeCloud(c cloudLaunch, d Deps) (err error) {
 		ID: c.id, Name: c.name, Args: c.args, Profile: c.profile, MCP: c.mcp, Lineage: c.lineage,
 		Repo: filepath.Base(target.Primary), RepoPath: repoPath, Home: home, Harness: "claude", Argv: argv,
 		BriefPath: briefFile, BriefText: c.briefText, SessionID: sessionID, Cwd: term.WorktreePath,
-		Title: title, Now: d.Now(), Cloud: cloud,
+		Title: title, Now: d.Now(), Cloud: cloud, CloudEnvironment: c.env.ID,
 	})
 	if err := d.Registry.Append(event); err != nil {
 		return err

@@ -282,9 +282,16 @@ func TestArgvLaunchFolder(t *testing.T) {
 	}
 }
 
+func TestCloudArgvEnvironment(t *testing.T) {
+	want := []string{"claude", "--model", "m", "--effort", "low", "--permission-mode", "auto", "--settings", `{"remote":{"defaultEnvironmentId":"env_A1"}}`, "--cloud"}
+	if got := CloudArgv("m", "low", "env_A1"); !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 func TestCloudArgv(t *testing.T) {
 	want := []string{"claude", "--model", "m", "--effort", "low", "--permission-mode", "auto", "--cloud"}
-	if got := CloudArgv("m", "low"); !slices.Equal(got, want) {
+	if got := CloudArgv("m", "low", ""); !slices.Equal(got, want) {
 		t.Errorf("got %q", got)
 	}
 }
