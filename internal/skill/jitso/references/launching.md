@@ -42,6 +42,20 @@ An `--mcp-exclude` name that is not exactly one of the build's MCP servers exclu
 
 The launch opens an Orca terminal only so `claude --cloud` has a TTY, reads the session address off its screen (up to 90 seconds; `JITSO_CLOUD_URL_TIMEOUT_S` changes it), closes the terminal and prints `cloud session: <url>`. If the address never shows, the launch is still registered with a null session id and a warning: look at claude.ai/code before launching again, a session may exist. To send a follow-up, `claude -p "<message>" --cloud <session id or address>` passes the guard; any other `claude --cloud` line is denied.
 
+## A worker on a new branch: cloud first
+
+A worker that starts on a branch of its own runs in the cloud, not in a local worktree. JITSO never creates or deletes a worktree, so this keeps the five conductor steps of a local worktree (create it, provision it, `run-create`, dry run, launch) down to two:
+
+```
+jitso launch --cloud --cloud-env env_<id> --build <id> --brief <file> --mode direct --dry-run
+jitso launch --cloud --cloud-env env_<id> --build <id> --brief <file> --mode direct
+```
+
+- **Push the branch first.** The cloud clones the pushed commit (see the cloud section above). The base is whatever branch the checkout has pushed; there is no `--base`.
+- **Provisioning lives in the cloud environment.** Dependencies, tools and variables go in the environment's setup script, not in the brief and not in a local folder. `--cloud-env` picks the environment; with the `cloud_environments` default in `~/.jitso/jitso.yaml` the flag can be left out.
+- **What you give up:** fleet mode (no `worker_done`, no `--run`: the report is the session's last message), the USD figure at `jitso close`, stdio MCP servers whose binary is not in the VM (only a committed `.mcp.json` travels), and the guard, which does not run there.
+- **Stay local** when the job needs fleet mode or a budget figure at close. Then make the worktree yourself (`orca worktree create`, then `--worktree path:<folder>`) and, when the job is over, list what is left with `jitso reap --worktrees` (`references/lifecycle.md`) and remove it yourself.
+
 ## Dry run first
 
 Example from a test fixture project (your builds, ids and numbers differ):

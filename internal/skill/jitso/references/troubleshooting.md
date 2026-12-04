@@ -33,7 +33,7 @@ Two prefixes tell you whose problem it is. `JITSO REJECTED: <reason>` (exit 2) m
 | `jitso: warning: <path> is not valid JSON, so the session gets none of the settings in it` | exit 0: the owner's Claude Code settings file is broken. Tell the human; the launch goes on with only its own keys |
 | `unknown parent launch <id>` | `--parent` names an id that is not in `.jitso/launches.jsonl` |
 | `unknown launch <id>` (close) | the id is not in this project's log. Check the primary checkout's `.jitso/launches.jsonl` |
-| `usage: jitso close <launch_id>`, `usage: jitso reap [--run <run_id>]...`, `usage: jitso fleet [--json] [--all]`, `usage: jitso link <from> <to>`, `usage: jitso graph [--json] [--port <n>]` | the arguments are wrong. `close` and `reap` have no `--help`; `fleet`, `link` and `graph` print their usage line for it |
+| `usage: jitso close <launch_id>`, `usage: jitso reap [--run <run_id>]...` (and `--worktrees takes no other flag`), `usage: jitso fleet [--json] [--all]`, `usage: jitso link <from> <to>`, `usage: jitso graph [--json] [--port <n>]` | the arguments are wrong. `close` and `reap` have no `--help`; `fleet`, `link` and `graph` print their usage line for it |
 | `unknown session "<ref>": give a launch id, a terminal handle, a session name or a tab title (see jitso fleet)` | `link` found no session by that word (the name of an ended launch names nothing). Take the id or the handle from `jitso fleet` |
 | `"<ref>" names <n> sessions (...): use a terminal handle or a launch id` | the name or title is shared. Use one of the ids or handles the line lists |
 | `"<from>" and "<to>" are the same session` | a synapse joins two sessions. Check which side is the peer |

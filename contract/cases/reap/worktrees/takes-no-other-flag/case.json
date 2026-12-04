@@ -1,0 +1,112 @@
+{
+  "id": "reap/worktrees/takes-no-other-flag",
+  "title": "--worktrees alone is the whole call: any other argument is rejected with exit 2 and nothing is read or written",
+  "source": [
+    "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"worktree\":\"\",\"cwd\":\"/nowhere\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_a3f9\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n{\"v\":2,\"event\":\"end\",\"id\":\"L20261113T142233-a3f9\",\"ts\":\"2026-11-13T14:30:00.000Z\",\"source\":\"jitso_close\",\"outcome_reported\":\"none\",\"footer_path\":null}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "reap",
+        "--worktrees",
+        "--run",
+        "run_1"
+      ],
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          "JITSO REJECTED: --worktrees takes no other flag"
+        ],
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "run": [
+        "reap",
+        "--run",
+        "run_1",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          "JITSO REJECTED: --worktrees takes no other flag"
+        ],
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          "JITSO REJECTED: --worktrees takes no other flag"
+        ],
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 2
+        }
+      }
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees",
+        "extra"
+      ],
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          "JITSO REJECTED: --worktrees takes no other flag"
+        ],
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "registry": {
+          "count": 2
+        }
+      }
+    }
+  ]
+}

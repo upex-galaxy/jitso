@@ -56,6 +56,19 @@ jitso reap: 0 launch(es) marked ended, 0 unlogged worker(s)
 
 Orca has no verb that lists every run, so a run the log never heard of is audited only when you name it with `--run <run>`. Run `reap` at the end of a fleet, after the workers report.
 
+## `jitso reap --worktrees`
+
+Lists the linked git worktrees of the project that no open launch uses, so a conductor can see what a finished job left on disk. It is the whole call: with any other argument (`--run` included) it is `JITSO REJECTED: --worktrees takes no other flag` (exit 2). It never deletes a worktree, writes nothing (no `end` event, no file), does not call Orca and does not need it installed. The primary checkout is never listed.
+
+An open launch is one with a `launch` event and no `end` event; it uses a worktree when its `cwd`, or the folder of its recorded `--worktree path:<folder>` or `id:<id>::<folder>`, is that worktree. One line per idle worktree, sorted by path, then the summary:
+
+```
+idle worktree: <path> (<state>, last launch <id>)
+worktrees: <n> idle, <m> in use
+```
+
+`state` is `dirty` (uncommitted changes), else `unpushed` (HEAD is not in its upstream, or the branch has no upstream), else `clean`; `dirty` wins. `last launch <id>` is the most recent launch that ran in that folder, `no launch` when none did (`(clean, no launch)`). A worktree whose folder is gone is skipped. If git fails the exit is 3. Remove what you no longer need yourself (`orca worktree rm`, or `git worktree remove`), after checking its state.
+
 ## `jitso fleet [--json] [--all]`
 
 Read only: it writes nothing to the log and makes one Orca call, `terminal list`. It joins the launches of this project's log with every terminal Orca lists, to answer who else is running and how to reach them. This project comes first: its launches, then the unlaunched terminals of its checkouts, then those of other folders.

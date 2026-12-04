@@ -1,0 +1,83 @@
+{
+  "id": "reap/worktrees/dirty-worktree-is-marked-dirty-and-wins-over-unpushed",
+  "title": "a worktree with uncommitted changes is dirty, even without an upstream, and a worktree that never had a launch says no launch",
+  "source": [
+    "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
+  ],
+  "project": {
+    "files": {
+      "tracked.txt": "one\n"
+    }
+  },
+  "steps": [
+    {
+      "git": {
+        "args": [
+          "add",
+          "tracked.txt"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "-q",
+          "-m",
+          "tracked"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git_worktree": {
+        "name": "d"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_d}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "-C",
+          "{{WORKTREE_d}}",
+          "rm",
+          "-q",
+          "tracked.txt"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stdout": [
+          {
+            "equals": "idle worktree: {{WORKTREE_d}} (dirty, no launch)\nworktrees: 1 idle, 0 in use\n"
+          }
+        ],
+        "registry": {
+          "count": 0
+        }
+      }
+    }
+  ]
+}

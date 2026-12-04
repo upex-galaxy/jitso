@@ -1,0 +1,118 @@
+{
+  "id": "reap/worktrees/idle-clean-lists-its-last-launch",
+  "title": "a pushed, clean linked worktree with no open launch is listed with the most recent launch that used it, and nothing is written",
+  "source": [
+    "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"worktree\":\"\",\"cwd\":\"{{WORKTREE_a}}\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_a3f9\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n{\"v\":2,\"event\":\"end\",\"id\":\"L20261113T142233-a3f9\",\"ts\":\"2026-11-13T14:30:00.000Z\",\"source\":\"jitso_close\",\"outcome_reported\":\"none\",\"footer_path\":null}\n{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142300-b4a0\",\"parent\":null,\"root\":\"L20261113T142300-b4a0\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"worktree\":\"\",\"cwd\":\"{{WORKTREE_a}}\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_b4a0\",\"title\":\"t [jitso:L20261113T142300-b4a0]\"}}\n{\"v\":2,\"event\":\"end\",\"id\":\"L20261113T142300-b4a0\",\"ts\":\"2026-11-13T14:30:00.000Z\",\"source\":\"jitso_close\",\"outcome_reported\":\"none\",\"footer_path\":null}\n",
+      "tracked.txt": "one\n"
+    }
+  },
+  "steps": [
+    {
+      "git": {
+        "args": [
+          "add",
+          "tracked.txt"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "-q",
+          "-m",
+          "tracked"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "init",
+          "-q",
+          "--bare",
+          "{{HOME}}/remote.git"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "remote",
+          "add",
+          "origin",
+          "{{HOME}}/remote.git"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git_worktree": {
+        "name": "a"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_a}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "-C",
+          "{{WORKTREE_a}}",
+          "push",
+          "-q",
+          "-u",
+          "origin",
+          "contract-a"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stdout": [
+          {
+            "equals": "idle worktree: {{WORKTREE_a}} (clean, last launch L20261113T142300-b4a0)\nworktrees: 1 idle, 0 in use\n"
+          }
+        ],
+        "registry": {
+          "count": 4
+        },
+        "files": [
+          {
+            "path": ".jitso",
+            "entries": [
+              {
+                "equals": "launches.jsonl"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

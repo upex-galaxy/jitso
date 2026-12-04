@@ -74,7 +74,7 @@ Aim for headings `Goal`, `Scope`, `Done when` and `Report format`, English, a le
 
 - `jitso close <launch id>` saves the screen footer, writes the end event and closes that terminal. It also prints the session's token counts when the transcript can be read.
 - `jitso cost <transcript path|session id|launch id>` prices any Claude Code transcript (your own, or a launch's) and its subagents with the same estimate as `close`.
-- `jitso reap` ends launches whose terminal is gone and lists workers no launch explains.
+- `jitso reap` ends launches whose terminal is gone and lists workers no launch explains. `jitso reap --worktrees` only lists linked worktrees that no open launch uses (it deletes nothing).
 - When a session ends, the SessionEnd hook writes its end event too. Details in `references/lifecycle.md`.
 
 ## Find the other sessions
@@ -101,7 +101,7 @@ They say: start other sessions only with the card's `launch:` line; when the bui
 
 | File | Read it when |
 |---|---|
-| `references/launching.md` | building a launch line, using fleet, `--parent`, `--mcp-exclude`, what a real launch writes and carries |
+| `references/launching.md` | building a launch line, using fleet, a worker on a new branch (cloud first), `--parent`, `--mcp-exclude`, what a real launch writes and carries |
 | `references/briefs.md` | writing a brief, or a launch printed a brief warning or rejection |
 | `references/card.md` | reading or explaining a card |
 | `references/builds.md` | composing, drafting, validating or saving a build, the allowlists, `user:` names |

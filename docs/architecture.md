@@ -44,7 +44,7 @@ What the CLI does, split by responsibility. "Pure" means no file, process, clock
 | Fleet | the join of registry launches with listed terminals into rows (state, unlaunched; a running cloud launch is `cloud` with its url; the caller's own row is marked), the table and the JSON | Orca (`terminal list`), registry; writes nothing | `internal/fleet` |
 | Link | which session a word names (launch id, handle, session name, tab title), the rejections | Orca (`terminal list`, only when a word needs it), registry (one `link` line) | `internal/link` |
 | Graph | the snapshot (nodes from the fleet rows, hierarchy edges, synapses from links and messages), the page | Orca (`terminal list`, `orchestration inbox`, `run-list`, `worker-list`, `terminal switch`), `git worktree list`, registry (both only inside a project), a server on `127.0.0.1`; writes nothing | `internal/graph` |
-| Reap | worker matching (the handle under `terminal`, `agentTerminalHandle` or `resource.terminalHandle`, or the `[jitso:<id>]` mark), evidence text; a cloud launch is never ended here | Orca, registry | `internal/reap` |
+| Reap | worker matching (the handle under `terminal`, `agentTerminalHandle` or `resource.terminalHandle`, or the `[jitso:<id>]` mark), evidence text; a cloud launch is never ended here. `--worktrees` is a separate read-only mode: it lists the linked git worktrees that no open launch uses (`git worktree list`, `git status`), needs no Orca and writes nothing | Orca, registry, git | `internal/reap` |
 | Guard hook | Bash line lexing and the judgment of each command, launch-verb detection, orca-bridge tool rules, the program of a command and whether its invocation starts a session (N-24) | `jitso/jitso.yaml` probe; SessionEnd appends to the registry | `internal/hook` |
 | Guard files | the generated OpenCode plugin and Pi extension, and their marker line | none: the adoption commands and the launch write them | `internal/guardfiles` |
 | Rules text | the short JITSO rules a launch appends to the end of `brief.md`, by mode and budget, and the join of the brief file | writes `brief.md` | `internal/card` (`Rules`), `internal/launch` (`BriefFile`) |
@@ -131,7 +131,7 @@ JSON fidelity, in `internal/jsonx`: one encoder with `SetEscapeHTML(false)` (the
 
 ### Exit codes
 
-`0` done, `2` usage or rejected by validation, `3` environment or Orca error. `jitso doctor` answers `0` when no check fails and `3` when one does (a failed check is an environment problem), and `2` for an argument. `launch`, `close` and `reap` check that Orca is installed right after their arguments are parsed and answer `3` with one line before anything is read or written; `launch --dry-run` skips the check (a dry run into another repository asks `orca repo list` when Orca is there, and warns when it cannot).
+`0` done, `2` usage or rejected by validation, `3` environment or Orca error. `jitso doctor` answers `0` when no check fails and `3` when one does (a failed check is an environment problem), and `2` for an argument. `launch`, `close` and `reap` (except `reap --worktrees`, which uses git only) check that Orca is installed right after their arguments are parsed and answer `3` with one line before anything is read or written; `launch --dry-run` skips the check (a dry run into another repository asks `orca repo list` when Orca is there, and warns when it cannot).
 
 ### Platforms
 

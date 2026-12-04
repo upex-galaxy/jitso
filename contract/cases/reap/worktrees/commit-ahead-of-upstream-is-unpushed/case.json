@@ -1,0 +1,154 @@
+{
+  "id": "reap/worktrees/commit-ahead-of-upstream-is-unpushed",
+  "title": "a clean worktree with a commit its upstream does not have is unpushed; once pushed it is clean",
+  "source": [
+    "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
+  ],
+  "project": {
+    "files": {
+      "tracked.txt": "one\n"
+    }
+  },
+  "steps": [
+    {
+      "git": {
+        "args": [
+          "add",
+          "tracked.txt"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "-q",
+          "-m",
+          "tracked"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "init",
+          "-q",
+          "--bare",
+          "{{HOME}}/remote.git"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "remote",
+          "add",
+          "origin",
+          "{{HOME}}/remote.git"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git_worktree": {
+        "name": "p"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_p}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "-C",
+          "{{WORKTREE_p}}",
+          "push",
+          "-q",
+          "-u",
+          "origin",
+          "contract-p"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "-C",
+          "{{WORKTREE_p}}",
+          "commit",
+          "-q",
+          "--allow-empty",
+          "-m",
+          "ahead"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stdout": [
+          {
+            "equals": "idle worktree: {{WORKTREE_p}} (unpushed, no launch)\nworktrees: 1 idle, 0 in use\n"
+          }
+        ]
+      }
+    },
+    {
+      "git": {
+        "args": [
+          "-C",
+          "{{WORKTREE_p}}",
+          "push",
+          "-q",
+          "-u",
+          "origin",
+          "contract-p"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stdout": [
+          {
+            "equals": "idle worktree: {{WORKTREE_p}} (clean, no launch)\nworktrees: 1 idle, 0 in use\n"
+          }
+        ]
+      }
+    }
+  ]
+}

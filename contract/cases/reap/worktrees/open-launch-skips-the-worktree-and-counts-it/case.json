@@ -1,0 +1,96 @@
+{
+  "id": "reap/worktrees/open-launch-skips-the-worktree-and-counts-it",
+  "title": "a worktree used by an open launch (by cwd, or by the recorded worktree path) is not listed and is counted as in use",
+  "source": [
+    "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
+  ],
+  "project": {
+    "files": {
+      ".jitso/launches.jsonl": "{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142233-a3f9\",\"parent\":null,\"root\":\"L20261113T142233-a3f9\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"worktree\":\"\",\"cwd\":\"{{WORKTREE_a}}\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_a3f9\",\"title\":\"t [jitso:L20261113T142233-a3f9]\"}}\n{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142300-b4a0\",\"parent\":null,\"root\":\"L20261113T142300-b4a0\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"worktree\":\"path:{{WORKTREE_b}}\",\"cwd\":null,\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_b4a0\",\"title\":\"t [jitso:L20261113T142300-b4a0]\"}}\n{\"v\":2,\"event\":\"launch\",\"id\":\"L20261113T142400-c5b1\",\"parent\":null,\"root\":\"L20261113T142400-c5b1\",\"depth\":0,\"ts\":\"2026-11-13T14:22:33.000Z\",\"mode\":\"direct\",\"build\":\"haiku-explorer\",\"worktree\":\"\",\"cwd\":\"{{WORKTREE_c}}\",\"orca\":{\"run\":null,\"task\":null,\"terminal\":\"term_c5b1\",\"title\":\"t [jitso:L20261113T142400-c5b1]\"}}\n{\"v\":2,\"event\":\"end\",\"id\":\"L20261113T142400-c5b1\",\"ts\":\"2026-11-13T14:30:00.000Z\",\"source\":\"jitso_close\",\"outcome_reported\":\"none\",\"footer_path\":null}\n",
+      "tracked.txt": "one\n"
+    }
+  },
+  "steps": [
+    {
+      "git": {
+        "args": [
+          "add",
+          "tracked.txt"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "-q",
+          "-m",
+          "tracked"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git_worktree": {
+        "name": "a"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_a}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git_worktree": {
+        "name": "b"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_b}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git_worktree": {
+        "name": "c"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_c}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stdout": [
+          {
+            "equals": "idle worktree: {{WORKTREE_c}} (unpushed, last launch L20261113T142400-c5b1)\nworktrees: 1 idle, 2 in use\n"
+          }
+        ],
+        "registry": {
+          "count": 4
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "reap/worktrees/no-linked-worktree-prints-the-zero-summary",
+  "title": "a project with only its primary checkout lists nothing: the primary checkout is never an idle worktree",
+  "source": [
+    "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
+  ],
+  "steps": [
+    {
+      "run": [
+        "reap",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stdout": [
+          {
+            "equals": "worktrees: 0 idle, 0 in use\n"
+          }
+        ],
+        "registry": {
+          "count": 0
+        }
+      }
+    }
+  ]
+}

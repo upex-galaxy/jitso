@@ -1,0 +1,92 @@
+{
+  "id": "reap/worktrees/lines-are-sorted-by-path",
+  "title": "idle worktrees are listed sorted by path, whatever order they were created in",
+  "source": [
+    "intended: jitso reap --worktrees (docs/decisions.md, Release 10)"
+  ],
+  "project": {
+    "files": {
+      "tracked.txt": "one\n"
+    }
+  },
+  "steps": [
+    {
+      "git": {
+        "args": [
+          "add",
+          "tracked.txt"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git": {
+        "args": [
+          "commit",
+          "-q",
+          "-m",
+          "tracked"
+        ]
+      },
+      "expect": {}
+    },
+    {
+      "git_worktree": {
+        "name": "zeta"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_zeta}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git_worktree": {
+        "name": "alpha"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_alpha}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git_worktree": {
+        "name": "mid"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_mid}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "reap",
+        "--worktrees"
+      ],
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        },
+        "stdout": [
+          {
+            "equals": "idle worktree: {{WORKTREE_alpha}} (unpushed, no launch)\nidle worktree: {{WORKTREE_mid}} (unpushed, no launch)\nidle worktree: {{WORKTREE_zeta}} (unpushed, no launch)\nworktrees: 3 idle, 0 in use\n"
+          }
+        ]
+      }
+    }
+  ]
+}
