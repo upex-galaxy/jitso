@@ -16,7 +16,7 @@ var launchGOOS = runtime.GOOS
 // launchWindows is the one line a real launch prints on Windows. docs/decisions.md
 // records why: a launch writes run.sh and starts it through /bin/sh in an Orca
 // terminal, and nothing proves another way works there.
-const launchWindows = "jitso launch does not run on Windows: it starts each worker through /bin/sh in an Orca terminal. Run it on macOS, Linux or WSL; --dry-run, build, doctor, init and the other commands work here."
+const launchWindows = "jitso launch does not run on Windows: it starts each worker through /bin/sh in an Orca terminal. Run it on macOS or Linux (WSL is not tested); --dry-run, build, doctor, init and the other commands work here."
 
 // cmd_launch.go is `jitso launch`. The arguments are parsed and checked first
 // (pure, no project needed), then a real launch checks that orca is on PATH
