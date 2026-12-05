@@ -1,0 +1,60 @@
+{
+  "id": "setup/hook/refuses-mixed-line-ends",
+  "title": "a settings file that mixes line ends is refused with exit 3, naming line ends, with the fragment to add by hand",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): a CRLF settings file is edited"
+  ],
+  "project": {
+    "files": {
+      ".claude/settings.json": "{{seed}}"
+    }
+  },
+  "for_each": {
+    "var": "seed",
+    "values": [
+      "{\r\n  \"a\": 1\n}\n",
+      "{\n  \"a\": 1\r\n}\n",
+      "{\r  \"a\": 1\r}\r",
+      "{\r\n  \"a\": 1\r\r\n}\r\n"
+    ],
+    "ids": [
+      "crlf-then-lf",
+      "one-crlf",
+      "cr-only",
+      "stray-cr"
+    ]
+  },
+  "steps": [
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "claude",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          "jitso: .claude/settings.json mixes line ends (jitso edits a file whose lines all end in LF or all in CRLF); nothing written. Add these entries by hand, or re-save the file with one kind of line end and run again:",
+          "\"matcher\": \"Bash|PowerShell\""
+        ],
+        "files": [
+          {
+            "path": ".claude/settings.json",
+            "equals": "{{seed}}"
+          },
+          {
+            "path": ".jitso/backups",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

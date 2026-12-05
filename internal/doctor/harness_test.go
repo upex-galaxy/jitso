@@ -16,7 +16,7 @@ func TestHooksReportsTheOtherHarnessFiles(t *testing.T) {
 	c, _ := checksFor(t, dir, map[string]int{tracked: 0})
 	c.p.LookPath = lookup(map[string]string{"jitso": "/usr/local/bin/jitso"})
 	put(t, dir, ".claude/settings.json", string(settingsjson.Fragment(settingsjson.Command)))
-	claude := "jitso hook guard is registered on PreToolUse (Bash, orca MCP) and SessionEnd in .claude/settings.json"
+	claude := "jitso hook guard is registered on PreToolUse (Bash|PowerShell, orca MCP) and SessionEnd in .claude/settings.json"
 
 	// No harness file: the Claude Code line as it was.
 	got := c.hooks()

@@ -1,0 +1,37 @@
+{
+  "id": "setup/hook/removes-the-bash-only-group",
+  "title": "setup hook --remove takes out the earlier Bash group, so a file that held only jitso's groups goes",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the PowerShell tool is guarded"
+  ],
+  "intent": "Removal recognizes a JITSO group by its command, whatever its matcher. This pins that the earlier canonical file is still removed.",
+  "project": {
+    "files": {
+      ".claude/settings.json": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"jitso hook guard\"\n          }\n        ]\n      },\n      {\n        \"matcher\": \"mcp__.*orca.*__.*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"jitso hook guard\"\n          }\n        ]\n      }\n    ],\n    \"SessionEnd\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"jitso hook guard\"\n          }\n        ]\n      }\n    ]\n  }\n}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "claude",
+        "--remove",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "removed .claude/settings.json"
+        ],
+        "files": [
+          {
+            "path": ".claude",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

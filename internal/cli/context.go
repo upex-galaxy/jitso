@@ -67,8 +67,14 @@ func (c *Context) Getenv(name string) string {
 	return v
 }
 
-// Home is $HOME.
-func (c *Context) Home() string { return c.Getenv("HOME") }
+// Home is the home folder: $HOME, else $USERPROFILE (PowerShell sets only the
+// latter), "" with neither.
+func (c *Context) Home() string {
+	if home := c.Getenv("HOME"); home != "" {
+		return home
+	}
+	return c.Getenv("USERPROFILE")
+}
 
 // Println writes one line to stdout.
 func (c *Context) Println(line string) {

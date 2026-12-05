@@ -1,0 +1,54 @@
+{
+  "id": "setup/hook/user-scope-without-any-home",
+  "title": "with neither HOME nor USERPROFILE, a user-scope command exits 3 naming HOME",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the home folder is HOME, else USERPROFILE"
+  ],
+  "intent": "Pins that nothing changes when there is no home folder at all.",
+  "for_each": {
+    "vars": [
+      "a",
+      "b"
+    ],
+    "rows": [
+      [
+        "setup",
+        "hook"
+      ],
+      [
+        "setup",
+        "instructions"
+      ],
+      [
+        "install",
+        "skill"
+      ]
+    ],
+    "ids": [
+      "setup-hook",
+      "setup-instructions",
+      "install-skill"
+    ]
+  },
+  "steps": [
+    {
+      "run": [
+        "{{a}}",
+        "{{b}}",
+        "--scope",
+        "user",
+        "--yes"
+      ],
+      "env": {
+        "HOME": "",
+        "USERPROFILE": ""
+      },
+      "expect": {
+        "exit": 3,
+        "stderr": [
+          "HOME is not set"
+        ]
+      }
+    }
+  ]
+}

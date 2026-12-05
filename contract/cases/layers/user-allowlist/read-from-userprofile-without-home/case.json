@@ -1,0 +1,44 @@
+{
+  "id": "layers/user-allowlist/read-from-userprofile-without-home",
+  "title": "without HOME, ~/.jitso/jitso.yaml and the user skill are read under USERPROFILE",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the home folder is HOME, else USERPROFILE"
+  ],
+  "project": {
+    "files": {
+      "jitso/builds/user-skill-worker.yaml": {
+        "from": "user-skill-worker.yaml"
+      }
+    }
+  },
+  "home": {
+    "files": {
+      "profile/.jitso/jitso.yaml": "version: 1\nskills: [humanizer]\n",
+      "profile/.claude/skills/humanizer/SKILL.md": "---\nname: humanizer\ndescription: Make text read human.\n---\n\nBody.\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "build",
+        "validate",
+        "user-skill-worker"
+      ],
+      "env": {
+        "HOME": "",
+        "USERPROFILE": "{{HOME}}/profile"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "ok user-skill-worker repo"
+        ],
+        "stderr": [
+          {
+            "empty": true
+          }
+        ]
+      }
+    }
+  ]
+}

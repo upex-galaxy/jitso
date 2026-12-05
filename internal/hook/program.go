@@ -130,24 +130,44 @@ var wrappers = map[string]bool{
 	"timeout": true, "stdbuf": true, "xargs": true, "caffeinate": true,
 }
 
-// Name is how a word reads when it is matched against a program name:
-// backslashes removed, the path cut to its base name, ASCII lowercased (macOS's
-// default volume is case-insensitive, so CLAUDE runs claude).
+// windowsPath is the start of a Windows path: a drive letter or a UNC share.
+var windowsPath = regexp.MustCompile(`^(?:[A-Za-z]:\\|\\\\[^\\]+\\)`)
+
+// programSuffixes are the endings Windows runs a program by without its being
+// typed.
+var programSuffixes = []string{".exe", ".cmd", ".bat", ".ps1"}
+
+// Name is how a word reads when it is matched against a program name: a Windows
+// path (a drive letter or a UNC share, which only quotes keep in Bash) cut to
+// its base name, any other backslash removed, the path cut to its base name,
+// ASCII lowercased (macOS's default volume is case-insensitive, so CLAUDE runs
+// claude), and a Windows program suffix dropped.
 func Name(word string) string {
-	word = strings.ReplaceAll(word, `\`, "")
+	if windowsPath.MatchString(word) {
+		word = strings.ReplaceAll(word, `\`, "/")
+	} else {
+		word = strings.ReplaceAll(word, `\`, "")
+	}
 	word = path.Base(word)
-	return strings.Map(func(r rune) rune {
+	word = strings.Map(func(r rune) rune {
 		if r >= 'A' && r <= 'Z' {
 			return r + 'a' - 'A'
 		}
 		return r
 	}, word)
+	for _, suffix := range programSuffixes {
+		if base, ok := strings.CutSuffix(word, suffix); ok && base != "" {
+			return base
+		}
+	}
+	return word
 }
 
 // Program is the program a segment runs and its arguments: the first word
 // after NAME=value words, shell keywords and the wrappers (env, command, exec,
 // nohup, time, sudo, nice, timeout, stdbuf, xargs, caffeinate, each with the
-// options it takes), as Name reads it. A shell with a -c word, eval and env -S
+// options it takes), as Name reads it. A shell with a -c word, cmd with /c,
+// powershell or pwsh with -Command, eval and env -S
 // hand the words that follow back as inner, a command to judge the same way
 // (HarnessProgram follows at most maxInnerDepth levels); prog is then the shell
 // or eval itself. prog is "" when no program is left (`command -v claude` is a
@@ -166,6 +186,12 @@ func Program(words []string) (prog string, args []string, inner [][]string) {
 		case shells[name]:
 			rest := words[i+1:]
 			if cmd, ok := shellCommand(rest); ok {
+				return name, rest, [][]string{cmd}
+			}
+			return name, rest, nil
+		case windowsShells[name]:
+			rest := words[i+1:]
+			if cmd, ok := windowsCommand(name, rest); ok {
 				return name, rest, [][]string{cmd}
 			}
 			return name, rest, nil

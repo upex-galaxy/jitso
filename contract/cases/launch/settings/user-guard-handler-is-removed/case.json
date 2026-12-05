@@ -107,7 +107,7 @@
               },
               {
                 "path": "hooks.PreToolUse.1.matcher",
-                "equals": "Bash"
+                "equals": "Bash|PowerShell"
               },
               {
                 "path": "hooks.PreToolUse.1.hooks.0.command",

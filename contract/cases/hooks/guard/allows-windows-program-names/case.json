@@ -1,0 +1,45 @@
+{
+  "id": "hooks/guard/allows-windows-program-names",
+  "title": "in the Bash tool a Windows program name or shell that starts no agent passes",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): Windows program names in the Bash tool"
+  ],
+  "intent": "The other half of hooks/guard/deny-windows-program-names: these pin that the new rules deny nothing else.",
+  "for_each": {
+    "var": "command",
+    "values": [
+      "claude.exe --version",
+      "claude.cmd --version",
+      "'C:\\x\\claude.exe' --version",
+      "pwsh -c \"claude --version\"",
+      "cmd /c claude --version",
+      "cmd /c echo claude",
+      "pwsh -c \"Write-Output 'claude -p'\"",
+      "pwsh -File build.ps1",
+      "echo 'C:\\x\\claude.exe'",
+      "cat claude.md"
+    ]
+  },
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "{{command}}"
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "decision": "none",
+        "stdout": [
+          {
+            "empty": true
+          }
+        ]
+      }
+    }
+  ]
+}

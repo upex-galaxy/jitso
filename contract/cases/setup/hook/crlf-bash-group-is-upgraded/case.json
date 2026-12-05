@@ -1,0 +1,37 @@
+{
+  "id": "setup/hook/crlf-bash-group-is-upgraded",
+  "title": "a CRLF file with the earlier Bash group is upgraded in CRLF, for Claude Code and, unchanged in matcher, for Codex",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): a CRLF settings file is edited"
+  ],
+  "project": {
+    "files": {
+      ".claude/settings.json": "{\r\n  \"hooks\": {\r\n    \"PreToolUse\": [\r\n      {\r\n        \"matcher\": \"Bash\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      },\r\n      {\r\n        \"matcher\": \"mcp__.*orca.*__.*\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ],\r\n    \"SessionEnd\": [\r\n      {\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}\r\n",
+      ".codex/hooks.json": "{\r\n  \"a\": 1\r\n}\r\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "claude,codex",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": ".claude/settings.json",
+            "equals": "{\r\n  \"hooks\": {\r\n    \"PreToolUse\": [\r\n      {\r\n        \"matcher\": \"Bash|PowerShell\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      },\r\n      {\r\n        \"matcher\": \"mcp__.*orca.*__.*\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ],\r\n    \"SessionEnd\": [\r\n      {\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}\r\n"
+          },
+          {
+            "path": ".codex/hooks.json",
+            "equals": "{\r\n  \"a\": 1,\r\n  \"hooks\": {\r\n    \"PreToolUse\": [\r\n      {\r\n        \"matcher\": \"Bash\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      },\r\n      {\r\n        \"matcher\": \"mcp__.*orca.*__.*\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ],\r\n    \"SessionEnd\": [\r\n      {\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}\r\n"
+          }
+        ]
+      }
+    }
+  ]
+}

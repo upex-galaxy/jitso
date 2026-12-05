@@ -28,7 +28,8 @@ import (
 //	pi        .pi/extensions/jitso-guard.js     (user: ~/.pi/agent/extensions/jitso-guard.js)
 //
 // Claude Code and Codex read the same hooks object: JITSO's groups on
-// PreToolUse for Bash and for the orca MCP tools, and on SessionEnd. The file
+// PreToolUse for the shell tools (Bash|PowerShell for Claude Code, Bash for
+// Codex) and for the orca MCP tools, and on SessionEnd. The file
 // is edited through an order-preserving JSON tree (internal/settingsjson),
 // never touching a group the user wrote, and its preview prints no line of
 // the user's (a token in the file is never printed). OpenCode and Pi get a
@@ -57,7 +58,8 @@ func init() {
 		Help: "setup hook registers `jitso hook guard` for Claude Code (.claude/settings.json),\n" +
 			"Codex (.codex/hooks.json), OpenCode (.opencode/plugins/jitso-guard.js) and Pi\n" +
 			"(.pi/extensions/jitso-guard.js), or in your home folder with --scope user:\n" +
-			"on PreToolUse for Bash and the orca MCP tools, and on SessionEnd.\n" +
+			"on PreToolUse for the shell tools (Claude Code: Bash and PowerShell; Codex:\n" +
+			"Bash) and the orca MCP tools, and on SessionEnd.\n" +
 			"\n" +
 			"  --scope     project (default): this checkout; user: your own sessions, in every folder\n" +
 			"  --harness   claude, codex, opencode, pi as a comma list, or all (default: each one on PATH; claude when none is)\n" +
@@ -377,14 +379,18 @@ func (b *hookBuilder) settings(f hookFile) error {
 	if err != nil {
 		return err
 	}
+	register, fragment := settingsjson.Register, settingsjson.Fragment
+	if f.harness == harnessCodex {
+		register, fragment = settingsjson.RegisterCodex, settingsjson.CodexFragment
+	}
 	var out []byte
 	if b.remove {
 		out, err = settingsjson.Unregister(old)
 	} else {
-		out, err = settingsjson.Register(old, b.command)
+		out, err = register(old, b.command)
 	}
 	if err != nil {
-		return setupProblem(err, display, b.command)
+		return setupProblem(err, display, fragment(b.command))
 	}
 
 	change := adopt.Change{Path: f.path, Display: display, Old: old, Kind: adopt.KindFile, Sensitive: true, Written: settingsjson.WrittenLine(b.command)}
@@ -489,15 +495,16 @@ func joinAnd(items []string) string {
 }
 
 // setupProblem turns a settingsjson error into the environment error (exit 3)
-// that names the file. A layout refusal also prints the fragment to add by hand.
-func setupProblem(err error, display, command string) error {
+// that names the file. A layout or line-end refusal also prints the fragment to
+// add by hand.
+func setupProblem(err error, display string, fragment []byte) error {
 	var p *settingsjson.Problem
 	if !errors.As(err, &p) {
 		return fail.Envf("%v", err)
 	}
 	msg := p.Message(display)
-	if p.Kind == settingsjson.KindLayout {
-		msg += "\n" + strings.TrimRight(string(settingsjson.Fragment(command)), "\n")
+	if p.Kind == settingsjson.KindLayout || p.Kind == settingsjson.KindLineEnds {
+		msg += "\n" + strings.TrimRight(string(fragment), "\n")
 	}
 	return fail.Envf("%s", msg)
 }

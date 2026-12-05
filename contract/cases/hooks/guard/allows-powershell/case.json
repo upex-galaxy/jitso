@@ -1,0 +1,54 @@
+{
+  "id": "hooks/guard/allows-powershell",
+  "title": "a PowerShell command that starts no agent passes: version flags, text in quotes, comments, jitso launch",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the PowerShell tool is guarded"
+  ],
+  "for_each": {
+    "var": "command",
+    "values": [
+      "claude --version",
+      "claude.exe --version",
+      "& \"C:\\x\\claude.exe\" --version",
+      "git commit -m \"claude -p\"",
+      "git.exe commit -m 'orca terminal create --command claude'",
+      "Write-Output 'claude -p'",
+      "Write-Host \"orca orchestration worker-start\"",
+      "jitso launch --build haiku-explorer --brief .jitso/briefs/b.md --mode direct",
+      "orca orchestration send --body \"claude\"",
+      "$name = \"claude\"",
+      "# claude -p hi",
+      "<#\nclaude -p hi\n#>",
+      "$text = @'\nclaude -p hi\n'@",
+      "Start-Process notepad",
+      "Start-Process claude -ArgumentList '--version'",
+      "Get-Command claude",
+      "pwsh -c \"claude --version\"",
+      "cmd /c claude --version",
+      "git commit -m \"a `\"claude`\" word\"",
+      "Get-ChildItem C:\\Users\\x\\claude"
+    ]
+  },
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "PowerShell",
+        "tool_input": {
+          "command": "{{command}}"
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "decision": "none",
+        "stdout": [
+          {
+            "empty": true
+          }
+        ]
+      }
+    }
+  ]
+}

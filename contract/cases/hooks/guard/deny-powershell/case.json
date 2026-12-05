@@ -1,0 +1,66 @@
+{
+  "id": "hooks/guard/deny-powershell",
+  "title": "the PowerShell tool is judged with PowerShell syntax: a harness started there, or an orca launch verb, is denied",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the PowerShell tool is guarded"
+  ],
+  "intent": "Claude Code has a PowerShell tool, on by default on Windows. Its commands are split at ; | && || and newlines, & is the call operator, backslash is a path separator, the backtick escapes and continues a line, and Start-Process, cmd /c and powershell or pwsh -c|-Command are followed.",
+  "for_each": {
+    "var": "command",
+    "values": [
+      "claude -p hi",
+      "claude.exe -p hi",
+      "claude.cmd -p hi",
+      "& \"C:\\Users\\x\\.local\\bin\\claude.exe\" -p hi",
+      "C:\\Users\\x\\.local\\bin\\claude.exe -p hi",
+      ". 'C:\\tools\\claude.ps1'",
+      ".\\claude.cmd",
+      "orca terminal create --command claude",
+      "orca.exe terminal create --command claude.exe",
+      "orca orchestration worker-start --run r1",
+      "Start-Process claude",
+      "start-process -FilePath claude.exe -ArgumentList '-p','hi'",
+      "saps \"C:\\x\\claude.exe\"",
+      "Start-Process cmd -ArgumentList '/c claude'",
+      "cmd /c claude -p hi",
+      "cmd.exe /c \"claude -p hi\"",
+      "pwsh -NoProfile -c \"claude\"",
+      "powershell.exe -ExecutionPolicy Bypass -Command claude -p hi",
+      "$x = 1; claude",
+      "$out = claude -p hi",
+      "$out=claude -p hi",
+      "Get-Date | claude",
+      "git status && codex",
+      "git status || pi -p hi",
+      "cd x\nclaude",
+      "cd x\r\nclaude",
+      "cl`aude -p hi",
+      "claude `\n-p hi",
+      "Write-Output \"$(claude -p hi)\"",
+      "if ($true) { claude -p hi }",
+      "bash -c \"claude -p hi\""
+    ]
+  },
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "PowerShell",
+        "tool_input": {
+          "command": "{{command}}"
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "decision": "deny",
+        "reason": [
+          {
+            "regex": "\\(denied: (claude|codex|opencode|pi|terminal create --command <harness>|orchestration worker-start)\\)$"
+          }
+        ]
+      }
+    }
+  ]
+}

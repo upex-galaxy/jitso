@@ -33,14 +33,14 @@ func TestHooksStates(t *testing.T) {
 	// Registered, resolves and tracked: ok.
 	put(t, dir, ".claude/settings.json", string(settingsjson.Fragment(settingsjson.Command)))
 	got := check(map[string]int{tracked: 0}, onPath)
-	want(t, got, OK, "hooks", "jitso hook guard is registered on PreToolUse (Bash, orca MCP) and SessionEnd in .claude/settings.json")
+	want(t, got, OK, "hooks", "jitso hook guard is registered on PreToolUse (Bash|PowerShell, orca MCP) and SessionEnd in .claude/settings.json")
 	if strings.Contains(got.Detail, ";") {
 		t.Errorf("an ok line has nothing to add: %q", got.Detail)
 	}
 
 	// Not tracked: still says it is registered, and warns.
 	got = check(map[string]int{tracked: 1}, onPath)
-	want(t, got, Warn, "hooks", "registered on PreToolUse (Bash, orca MCP) and SessionEnd in .claude/settings.json; .claude/settings.json is not tracked by git: commit it")
+	want(t, got, Warn, "hooks", "registered on PreToolUse (Bash|PowerShell, orca MCP) and SessionEnd in .claude/settings.json; .claude/settings.json is not tracked by git: commit it")
 	// A git that cannot answer is not a reason to warn.
 	want(t, check(map[string]int{tracked: 128}, onPath), OK, "hooks", "is registered on")
 
@@ -398,7 +398,7 @@ func TestHooksUser(t *testing.T) {
 
 	put(t, home, ".claude/settings.json", string(settingsjson.Fragment(settingsjson.Command)))
 	got, guarded = checkHooksUser(ports(home, onPath))
-	want(t, got, OK, "hooks-user", "jitso hook guard is registered on PreToolUse (Bash, orca MCP) and SessionEnd in ~/.claude/settings.json")
+	want(t, got, OK, "hooks-user", "jitso hook guard is registered on PreToolUse (Bash|PowerShell, orca MCP) and SessionEnd in ~/.claude/settings.json")
 	if !guarded {
 		t.Error("the whole guard does not count as guarded")
 	}

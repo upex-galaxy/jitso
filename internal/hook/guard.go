@@ -12,17 +12,20 @@ var orcaTool = regexp.MustCompile(`^mcp__.*orca.*__`)
 // Guard is what the guard refuses in a PreToolUse payload: only what starts an
 // agent outside jitso (an orca launch verb, an orca MCP tool that starts an
 // agent, or a harness run as a program of its own), the zero Denial when it
-// refuses nothing (the guard then stays silent). Bash commands are judged
-// command by command (BashDenial); the
+// refuses nothing (the guard then stays silent). Bash and PowerShell commands
+// are judged command by command, each with its own syntax; the
 // tools of an MCP server whose name contains orca by tool name and arguments.
 // Every other tool, and any field of the wrong type, passes: the guard protects
 // a workflow and must never break an unrelated session.
 func (l Launcher) Guard(input map[string]any) Denial {
 	name, _ := text(input["tool_name"])
-	if name == "Bash" {
+	if name == "Bash" || name == "PowerShell" {
 		command, ok := text(field(input["tool_input"], "command"))
-		if !ok {
+		switch {
+		case !ok:
 			return Denial{}
+		case name == "PowerShell":
+			return l.powerShellDenial(command)
 		}
 		return l.BashDenial(command)
 	}

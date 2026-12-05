@@ -1,0 +1,43 @@
+{
+  "id": "install/skill/user-scope-uses-userprofile-without-home",
+  "title": "without HOME, install skill --scope user writes under USERPROFILE",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the home folder is HOME, else USERPROFILE"
+  ],
+  "home": {
+    "files": {
+      "profile/.keep": ""
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "install",
+        "skill",
+        "--scope",
+        "user",
+        "--yes"
+      ],
+      "env": {
+        "HOME": "",
+        "USERPROFILE": "{{HOME}}/profile"
+      },
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "created ~/.agents/skills/jitso/SKILL.md"
+        ],
+        "files": [
+          {
+            "path": "{{HOME}}/profile/.agents/skills/jitso/SKILL.md"
+          },
+          {
+            "path": "{{HOME}}/.agents",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

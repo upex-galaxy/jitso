@@ -10,8 +10,12 @@ import (
 const (
 	EventPreToolUse = "PreToolUse"
 	EventSessionEnd = "SessionEnd"
-	// MatcherBash is the exact tool name of the Bash group.
+	// MatcherBash is the matcher of the shell group in Codex's hooks.json, and
+	// the one an earlier jitso wrote for Claude Code.
 	MatcherBash = "Bash"
+	// MatcherShell is the matcher of the shell group for Claude Code, which
+	// runs commands with its Bash and its PowerShell tool.
+	MatcherShell = "Bash|PowerShell"
 	// MatcherMCP is the regex of the orca MCP tools the guard judges.
 	MatcherMCP = "mcp__.*orca.*__.*"
 )
@@ -80,7 +84,7 @@ func group(matcher, command string) jsonx.Object {
 
 // wanted is the groups the desired state holds, per event, in the order they
 // are appended.
-func wanted(command string) []struct {
+func wanted(shell, command string) []struct {
 	event  string
 	groups []jsonx.Object
 } {
@@ -88,17 +92,22 @@ func wanted(command string) []struct {
 		event  string
 		groups []jsonx.Object
 	}{
-		{EventPreToolUse, []jsonx.Object{group(MatcherBash, command), group(MatcherMCP, command)}},
+		{EventPreToolUse, []jsonx.Object{group(shell, command), group(MatcherMCP, command)}},
 		{EventSessionEnd, []jsonx.Object{group("", command)}},
 	}
 }
 
-// HookGroups is the hooks object of the three canonical groups for command,
-// the value a launch passes in its --settings JSON when the project does not
-// register the guard itself.
-func HookGroups(command string) jsonx.Object {
+// HookGroups is the hooks object of the three canonical groups of Claude Code
+// for command, the value a launch passes in its --settings JSON when the
+// project does not register the guard itself.
+func HookGroups(command string) jsonx.Object { return hookGroups(MatcherShell, command) }
+
+// CodexHookGroups is HookGroups for Codex, whose shell group matches Bash.
+func CodexHookGroups(command string) jsonx.Object { return hookGroups(MatcherBash, command) }
+
+func hookGroups(shell, command string) jsonx.Object {
 	var hooks jsonx.Object
-	for _, w := range wanted(command) {
+	for _, w := range wanted(shell, command) {
 		list := make([]any, len(w.groups))
 		for i, g := range w.groups {
 			list[i] = g
@@ -108,11 +117,16 @@ func HookGroups(command string) jsonx.Object {
 	return hooks
 }
 
-// Fragment is the document jitso writes into a project with no settings file:
-// the three groups, 2-space indent, trailing newline. It is also what a person
-// adds by hand when the layout of a file is refused.
-func Fragment(command string) []byte {
-	doc, err := Register(nil, command)
+// Fragment is the document jitso writes into a project with no Claude Code
+// settings file: the three groups, 2-space indent, trailing newline. It is also
+// what a person adds by hand when a file is refused.
+func Fragment(command string) []byte { return fragment(MatcherShell, command) }
+
+// CodexFragment is Fragment for Codex's hooks.json.
+func CodexFragment(command string) []byte { return fragment(MatcherBash, command) }
+
+func fragment(shell, command string) []byte {
+	doc, err := registerShell(nil, shell, command)
 	if err != nil { // the tree is built here, it always encodes
 		panic("settingsjson: " + err.Error())
 	}
@@ -173,7 +187,7 @@ func hooksOf(root jsonx.Object) jsonx.Object {
 // group each with the Bash and the orca matcher under PreToolUse, exactly one
 // without matcher under SessionEnd, each exactly the canonical
 // group for command, and no other JITSO handler anywhere under hooks.
-func desired(hooks jsonx.Object, command string) bool {
+func desired(hooks jsonx.Object, shell, command string) bool {
 	total := 0
 	for _, ev := range hooks {
 		for _, g := range ev.Value.([]any) {
@@ -187,7 +201,7 @@ func desired(hooks jsonx.Object, command string) bool {
 	if total != 3 {
 		return false
 	}
-	for _, w := range wanted(command) {
+	for _, w := range wanted(shell, command) {
 		v, _ := lookup(hooks, w.event)
 		have := map[string]int{}
 		for _, g := range asList(v) {
@@ -209,18 +223,30 @@ func asList(v any) []any {
 	return list
 }
 
-// Register returns the settings file with the guard registered for command:
+// Register returns the Claude Code settings file with the guard registered for
+// command:
 // the three JITSO groups appended after the user's own, every other JITSO
-// handler (an older absolute path, a duplicate) taken out first. A nil doc is
+// handler (an older absolute path, an older Bash-only group, a duplicate) taken
+// out first. A nil doc is
 // an absent file and gives the file jitso creates.
 //
 // The order of the checks matters. A file that is not JSON or has the wrong
 // shape is a *Problem first. When the desired state already holds, doc comes
 // back as it is (the same bytes, whatever its layout). Only a file that has to
-// change must also have a `hooks` member that re-encodes to its own bytes (and
-// LF line ends), else it is refused with a KindLayout problem; the rest of the
-// file is kept byte for byte.
+// change must have line ends that are all LF or all CRLF, else it is refused
+// with a KindLineEnds problem, and a `hooks` member that re-encodes to its own
+// bytes, else with a KindLayout problem; the rest of the file is kept byte for
+// byte.
 func Register(doc []byte, command string) ([]byte, error) {
+	return registerShell(doc, MatcherShell, command)
+}
+
+// RegisterCodex is Register for Codex's hooks.json.
+func RegisterCodex(doc []byte, command string) ([]byte, error) {
+	return registerShell(doc, MatcherBash, command)
+}
+
+func registerShell(doc []byte, shell, command string) ([]byte, error) {
 	var d *document
 	if doc == nil {
 		d = &document{root: jsonx.Object{}, layout: Layout{Indent: DefaultIndent, Newline: true}}
@@ -231,7 +257,7 @@ func Register(doc []byte, command string) ([]byte, error) {
 		}
 	}
 	hooks := hooksOf(d.root)
-	if doc != nil && desired(hooks, command) {
+	if doc != nil && desired(hooks, shell, command) {
 		return doc, nil
 	}
 	if hooks == nil {
@@ -239,7 +265,7 @@ func Register(doc []byte, command string) ([]byte, error) {
 	}
 	keep := map[string]bool{EventPreToolUse: true, EventSessionEnd: true}
 	hooks, _ = strip(hooks, command, keep)
-	for _, w := range wanted(command) {
+	for _, w := range wanted(shell, command) {
 		var list []any
 		if v, ok := lookup(hooks, w.event); ok {
 			list = append(list, asList(v)...)
@@ -262,7 +288,7 @@ func Register(doc []byte, command string) ([]byte, error) {
 // means the file itself should be deleted. A file with no JITSO handler (and
 // a nil doc) comes back as it is, whatever its layout; a file that has to
 // change is refused when its `hooks` member does not re-encode to its own
-// bytes or it has CRLF line ends.
+// bytes or it mixes line ends.
 func Unregister(doc []byte) ([]byte, error) {
 	if doc == nil {
 		return nil, nil
@@ -292,8 +318,11 @@ type HookState struct {
 	// other fields are then empty.
 	Err error
 	// Bash, MCP and SessionEnd: a JITSO group is registered on that slot (the
-	// Bash and the orca MCP matcher of PreToolUse, SessionEnd with no matcher).
+	// shell matcher, Bash or Bash|PowerShell, and the orca MCP matcher of
+	// PreToolUse, SessionEnd with no matcher).
 	Bash, MCP, SessionEnd bool
+	// PowerShell: the shell group also matches the PowerShell tool.
+	PowerShell bool
 	// Commands are the distinct JITSO handler commands found, in file order.
 	Commands []string
 	// DisableAllHooks is true when the file sets disableAllHooks to true.
@@ -343,6 +372,8 @@ func State(doc []byte) HookState {
 			switch {
 			case ev.Key == EventPreToolUse && m == MatcherBash:
 				s.Bash = true
+			case ev.Key == EventPreToolUse && m == MatcherShell:
+				s.Bash, s.PowerShell = true, true
 			case ev.Key == EventPreToolUse && m == MatcherMCP:
 				s.MCP = true
 			case ev.Key == EventSessionEnd && !hasMatcher:

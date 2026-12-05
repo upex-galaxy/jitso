@@ -14,8 +14,8 @@
 # PATH of your account (HKCU\Environment), once. It downloads the archive and
 # checksums.txt, checks the SHA-256, and moves jitso.exe into place. It needs no
 # administrator rights and runs nothing it downloaded except the new jitso.exe,
-# to print its version. jitso launch needs /bin/sh and does not run on Windows;
-# every other command does.
+# to print its version. jitso launch needs /bin/sh and does not run on Windows,
+# and a command that asks a question needs --yes there (README.md, Platforms).
 [CmdletBinding()]
 param([Parameter(Position = 0)][string]$Version)
 

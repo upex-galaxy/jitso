@@ -5,7 +5,7 @@
     "intended: docs/decisions.md D8 (setup hook, defect N-17): jitso registers its guard in the project's .claude/settings.json without clobbering anything"
   ],
   "defect": "N-17",
-  "intent": "INTENDED behavior (defect N-17, setup hook). A JITSO handler is a command whose first word is `jitso` or a quoted or absolute path ending in `jitso`, followed by `hook guard`. Such a legacy handler is removed and the desired groups are written: one Bash group, one orca MCP group and one SessionEnd group, all with `jitso hook guard`, and nothing of `/old/place` is left.",
+  "intent": "INTENDED behavior (defect N-17, setup hook). A JITSO handler is a command whose first word is `jitso` or a quoted or absolute path ending in `jitso`, followed by `hook guard`. Such a legacy handler is removed and the desired groups are written: one Bash|PowerShell group, one orca MCP group and one SessionEnd group, all with `jitso hook guard`, and nothing of `/old/place` is left.",
   "project": {
     "files": {
       ".claude/settings.json": {
@@ -40,7 +40,7 @@
             "json": [
               {
                 "path": "hooks.PreToolUse.0.matcher",
-                "equals": "Bash"
+                "equals": "Bash|PowerShell"
               },
               {
                 "path": "hooks.PreToolUse.0.hooks.0.command",

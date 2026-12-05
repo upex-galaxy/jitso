@@ -8,9 +8,9 @@
 // old member (or inserted after the last root member), so every other byte of
 // the file stays as written. An old `hooks` member that does not give its own
 // bytes back when encoded (a group on one line, an inline array, a \u escape),
-// and a file with CRLF line ends, are refused instead of reformatted, so an
+// and a file that mixes line ends, are refused instead of reformatted, so an
 // edit never rewrites lines it did not mean to change and `--remove` restores
-// the original bytes.
+// the original bytes. A file whose lines all end in CRLF keeps CRLF.
 //
 // It is pure: bytes in, bytes out. Reading and writing the file is the
 // caller's job. Every problem with the file is a *Problem; the caller turns it
@@ -44,6 +44,8 @@ const (
 	// KindLayout: the part of the file an edit rewrites does not re-encode to
 	// its own bytes.
 	KindLayout
+	// KindLineEnds: the file an edit rewrites mixes line ends.
+	KindLineEnds
 )
 
 // Problem is a settings file jitso refuses to edit. Nothing is written when
@@ -59,8 +61,8 @@ type Problem struct {
 // Error is the message without the file name.
 func (p *Problem) Error() string { return p.Message("the settings file") }
 
-// Message is the refusal as one line (the layout one ends with the colon that
-// introduces the fragment), for the file shown as file. The text is the
+// Message is the refusal as one line (the layout and line-end ones end with the
+// colon that introduces the fragment), for the file shown as file. The text is the
 // design's, without the "jitso: " prefix the CLI adds.
 func (p *Problem) Message(file string) string {
 	switch p.Kind {
@@ -74,6 +76,8 @@ func (p *Problem) Message(file string) string {
 		return fmt.Sprintf("%s has the key %q twice at %q; nothing written", file, p.Key, p.Path)
 	case KindLayout:
 		return file + " is not laid out the way jitso writes JSON (one value per line, a consistent indent); nothing written. Add these entries by hand, or re-save the file with a 2-space indent and run again:"
+	case KindLineEnds:
+		return file + " mixes line ends (jitso edits a file whose lines all end in LF or all in CRLF); nothing written. Add these entries by hand, or re-save the file with one kind of line end and run again:"
 	}
 	return file + ": unknown problem"
 }
@@ -154,6 +158,9 @@ func rootMembers(doc []byte) ([]span, error) {
 // member. An empty root has no member to splice after, so it is rendered
 // whole, as before.
 func (d *document) setHooks(hooks jsonx.Object) ([]byte, *Problem) {
+	if bytes.IndexByte(d.raw, '\r') >= 0 {
+		return d.setHooksCRLF(hooks)
+	}
 	if d.raw == nil || len(d.root) == 0 {
 		if d.raw != nil {
 			if p := d.checkLayout(); p != nil {
@@ -165,9 +172,6 @@ func (d *document) setHooks(hooks jsonx.Object) ([]byte, *Problem) {
 			return nil, &Problem{Kind: KindLayout}
 		}
 		return out, nil
-	}
-	if bytes.IndexByte(d.raw, '\r') >= 0 {
-		return nil, &Problem{Kind: KindLayout}
 	}
 	if d.layout.Indent == "" && bytes.IndexByte(bytes.TrimSuffix(d.raw, []byte("\n")), '\n') >= 0 {
 		return nil, &Problem{Kind: KindLayout}
@@ -210,6 +214,26 @@ func (d *document) setHooks(hooks jsonx.Object) ([]byte, *Problem) {
 		return nil, &Problem{Kind: KindLayout}
 	}
 	return splice(d.raw, m.start, m.end, text), nil
+}
+
+// setHooksCRLF is setHooks for a file with carriage returns. One whose lines
+// all end in CRLF is edited with LF ends and given its own back; JSON strings
+// hold no raw line end, so no value changes. Any other is refused.
+func (d *document) setHooksCRLF(hooks jsonx.Object) ([]byte, *Problem) {
+	crlf, lf := []byte("\r\n"), []byte("\n")
+	pairs := bytes.Count(d.raw, crlf)
+	if bytes.Count(d.raw, []byte("\r")) != pairs || bytes.Count(d.raw, lf) != pairs {
+		return nil, &Problem{Kind: KindLineEnds}
+	}
+	plain, p := parse(bytes.ReplaceAll(d.raw, crlf, lf))
+	if p != nil {
+		return nil, p
+	}
+	out, p := plain.setHooks(hooks)
+	if p != nil || out == nil {
+		return nil, p
+	}
+	return bytes.ReplaceAll(out, lf, crlf), nil
 }
 
 // member is a root member as jitso writes it in the document's layout: the

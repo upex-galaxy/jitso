@@ -1,0 +1,55 @@
+{
+  "id": "hooks/guard/deny-windows-program-names",
+  "title": "in the Bash tool a Windows program name, a quoted Windows path, and powershell, pwsh or cmd /c do not hide a harness",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): Windows program names in the Bash tool"
+  ],
+  "intent": "Git Bash on Windows runs claude.exe and claude.cmd. The suffixes .exe, .cmd, .bat and .ps1 are dropped, a quoted drive or UNC path is cut to its base name, and the command line of powershell, pwsh -c|-Command and cmd /c is followed like sh -c.",
+  "for_each": {
+    "var": "command",
+    "values": [
+      "claude.exe -p hi",
+      "claude.cmd -p hi",
+      "claude.bat",
+      "claude.ps1",
+      "CLAUDE.EXE -p hi",
+      "./claude.exe",
+      "/c/Users/x/.local/bin/claude.exe -p hi",
+      "'C:\\Users\\x\\.local\\bin\\claude.exe' -p hi",
+      "\"C:\\Program Files\\claude\\claude.cmd\"",
+      "'\\\\server\\share\\codex.exe' exec x",
+      "powershell -Command \"claude -p hi\"",
+      "powershell.exe -NoProfile -c claude",
+      "pwsh -c 'claude -p hi'",
+      "pwsh.exe -Command '& \"C:\\x\\claude.exe\" -p hi'",
+      "cmd /c claude -p hi",
+      "cmd.exe /c \"claude -p hi\"",
+      "cmd //c claude",
+      "env claude.exe",
+      "bash.exe -c \"claude\"",
+      "orca terminal create --command claude.exe"
+    ]
+  },
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {
+          "command": "{{command}}"
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "decision": "deny",
+        "reason": [
+          {
+            "regex": "\\(denied: (claude|codex|opencode|pi|terminal create --command <harness>|orchestration worker-start)\\)$"
+          }
+        ]
+      }
+    }
+  ]
+}

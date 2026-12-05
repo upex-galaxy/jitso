@@ -12,6 +12,8 @@ import (
 type judged struct {
 	line string
 	fed  bool
+	// powerShell and quotedRuns are how judgePowerShell read the line.
+	powerShell, quotedRuns bool
 }
 
 // judge is the denial of line read with the lexer, each command on its own
@@ -33,7 +35,7 @@ type judged struct {
 // depth counts the lines line is nested in; maxInnerDepth ends the descent. A
 // line that does not lex is judged by the old splitter (segmentDenial).
 func (l Launcher) judge(line string, depth int, fed bool, seen map[judged]bool) Denial {
-	key := judged{line, fed}
+	key := judged{line: line, fed: fed}
 	if seen[key] {
 		return Denial{}
 	}
@@ -84,6 +86,14 @@ func (l Launcher) judge(line string, depth int, fed bool, seen map[judged]bool) 
 			return Denial{Verb: prog}
 		}
 		for _, cmd := range nested {
+			if windowsShells[prog] {
+				if depth < maxInnerDepth {
+					if d := l.judgePowerShell(strings.Join(cmd, " "), depth+1, prog == "cmd", seen); d.Verb != "" {
+						return d
+					}
+				}
+				continue
+			}
 			script := commandString(prog, cmd)
 			if isVariable(script) {
 				runsVariable = true

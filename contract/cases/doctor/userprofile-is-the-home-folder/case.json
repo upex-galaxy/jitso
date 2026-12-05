@@ -1,0 +1,37 @@
+{
+  "id": "doctor/userprofile-is-the-home-folder",
+  "title": "without HOME, doctor checks the user files under USERPROFILE",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the home folder is HOME, else USERPROFILE"
+  ],
+  "home": {
+    "files": {
+      "profile/.claude/settings.json": "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash|PowerShell\",\"hooks\":[{\"type\":\"command\",\"command\":\"jitso hook guard\"}]}]}}\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "doctor"
+      ],
+      "env": {
+        "HOME": "",
+        "USERPROFILE": "{{HOME}}/profile"
+      },
+      "expect": {
+        "exit_in": [
+          0,
+          3
+        ],
+        "stdout": [
+          {
+            "regex": "(?m)^(warn|fail) hooks-user: .*(jitso is not on PATH|registered on PreToolUse Bash only)"
+          },
+          {
+            "not_contains": "HOME is not set"
+          }
+        ]
+      }
+    }
+  ]
+}

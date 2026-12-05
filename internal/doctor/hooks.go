@@ -58,12 +58,16 @@ func (c *projectChecks) claudeHooks() Line {
 	}
 
 	var parts []string
+	warned := !st.Registered()
 	if st.Registered() {
-		parts = append(parts, "jitso hook guard is registered on PreToolUse (Bash, orca MCP) and SessionEnd in "+settingsRel)
+		parts = append(parts, registeredClaude(st, settingsRel))
+		if !st.PowerShell {
+			parts = append(parts, powerShellOpen+"run jitso setup hook")
+			warned = true
+		}
 	} else {
 		parts = append(parts, partial(st, settingsRel)+": run jitso setup hook")
 	}
-	warned := !st.Registered()
 	if st.DisableAllHooks {
 		parts = append(parts, "disableAllHooks is true in "+settingsRel+", so Claude Code runs no hook")
 		warned = true
@@ -139,11 +143,27 @@ func claudeHooksUser(p Ports) (Line, bool) {
 	if !st.Registered() {
 		return Line{Warn, check, partial(st, userSettingsShown) + ": run jitso setup hook --scope user"}, false
 	}
-	detail := "jitso hook guard is registered on PreToolUse (Bash, orca MCP) and SessionEnd in " + userSettingsShown
+	detail, status := registeredClaude(st, userSettingsShown), OK
+	if !st.PowerShell {
+		detail, status = detail+"; "+powerShellOpen+"run jitso setup hook --scope user", Warn
+	}
 	if st.DisableAllHooks {
 		return Line{Warn, check, detail + "; disableAllHooks is true in " + userSettingsShown + ", so Claude Code runs no hook"}, false
 	}
-	return Line{OK, check, detail}, true
+	return Line{status, check, detail}, true
+}
+
+// powerShellOpen is the warning for a Claude Code registration whose shell
+// group matches Bash only; the command that fixes it follows.
+const powerShellOpen = "the PowerShell tool is not guarded there (the matcher is Bash): "
+
+// registeredClaude says what a fully registered Claude Code file guards.
+func registeredClaude(st settingsjson.HookState, shown string) string {
+	shell := settingsjson.MatcherBash
+	if st.PowerShell {
+		shell = settingsjson.MatcherShell
+	}
+	return "jitso hook guard is registered on PreToolUse (" + shell + ", orca MCP) and SessionEnd in " + shown
 }
 
 // harnessFile is where a harness other than Claude Code keeps the guard

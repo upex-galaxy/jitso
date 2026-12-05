@@ -1,7 +1,6 @@
 package hook
 
 import (
-	"path"
 	"regexp"
 	"strings"
 
@@ -123,7 +122,7 @@ func isWordOrDash(b byte) bool {
 // startsHarness reports whether one of the first three words is a harness.
 func startsHarness(words []string) bool {
 	for _, w := range words[:min(3, len(words))] {
-		if harnesses[path.Base(w)] {
+		if harnesses[Name(w)] {
 			return true
 		}
 	}

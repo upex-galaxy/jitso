@@ -1,0 +1,42 @@
+{
+  "id": "setup/hook/user-scope-prefers-home",
+  "title": "with both set, HOME is the home folder and USERPROFILE is not used",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the home folder is HOME, else USERPROFILE"
+  ],
+  "intent": "Pins the order of the two variables.",
+  "home": {
+    "files": {
+      "profile/.keep": ""
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--scope",
+        "user",
+        "--harness",
+        "claude",
+        "--yes"
+      ],
+      "env": {
+        "USERPROFILE": "{{HOME}}/profile"
+      },
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": "{{HOME}}/.claude/settings.json",
+            "equals": "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      {\n        \"matcher\": \"Bash|PowerShell\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"jitso hook guard\"\n          }\n        ]\n      },\n      {\n        \"matcher\": \"mcp__.*orca.*__.*\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"jitso hook guard\"\n          }\n        ]\n      }\n    ],\n    \"SessionEnd\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"jitso hook guard\"\n          }\n        ]\n      }\n    ]\n  }\n}\n"
+          },
+          {
+            "path": "{{HOME}}/profile/.claude",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

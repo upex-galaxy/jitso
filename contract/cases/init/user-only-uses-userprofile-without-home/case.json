@@ -1,0 +1,36 @@
+{
+  "id": "init/user-only-uses-userprofile-without-home",
+  "title": "without HOME, jitso init --user-only sets up the account under USERPROFILE",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the home folder is HOME, else USERPROFILE"
+  ],
+  "home": {
+    "files": {
+      "profile/.keep": ""
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "init",
+        "--user-only",
+        "--yes"
+      ],
+      "env": {
+        "HOME": "",
+        "USERPROFILE": "{{HOME}}/profile"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "created ~/.agents/skills/jitso/SKILL.md"
+        ],
+        "files": [
+          {
+            "path": "{{HOME}}/profile/.agents/skills/jitso/SKILL.md"
+          }
+        ]
+      }
+    }
+  ]
+}

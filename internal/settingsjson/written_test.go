@@ -12,6 +12,7 @@ func TestWrittenLine(t *testing.T) {
 		{`"PreToolUse": [`, true},
 		{`"SessionEnd": [`, true},
 		{`"matcher": "Bash"`, true},
+		{`"matcher": "Bash|PowerShell"`, true},
 		{`"matcher": "mcp__.*orca.*__.*"`, true},
 		{`"matcher": "Write|Edit|MultiEdit|NotebookEdit"`, false},
 		{`"matcher": "Write|Edit"`, false},

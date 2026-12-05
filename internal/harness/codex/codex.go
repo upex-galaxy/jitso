@@ -64,7 +64,7 @@ func Argv(in harness.SpecInput, mcp harness.MCPConfig) ([]string, error) {
 	argv := []string{"codex", "--dangerously-bypass-approvals-and-sandbox"}
 	if in.GuardCommand != "" {
 		argv = append(argv, "--dangerously-bypass-hook-trust")
-		for _, event := range settingsjson.HookGroups(in.GuardCommand) {
+		for _, event := range settingsjson.CodexHookGroups(in.GuardCommand) {
 			value, err := Inline(event.Value)
 			if err != nil {
 				return nil, err

@@ -1,0 +1,102 @@
+{
+  "id": "setup/hook/crlf-file-keeps-crlf",
+  "title": "a settings file with CRLF line ends is edited, keeps CRLF, and --remove gives the bytes back",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): a CRLF settings file is edited"
+  ],
+  "intent": "Git for Windows checks files out with CRLF (core.autocrlf). A file whose lines all end in CRLF is edited in its own line ends instead of refused.",
+  "project": {
+    "files": {
+      ".claude/settings.json": "{{seed}}"
+    }
+  },
+  "for_each": {
+    "vars": [
+      "seed",
+      "out"
+    ],
+    "rows": [
+      [
+        "{\r\n  \"a\": 1\r\n}\r\n",
+        "{\r\n  \"a\": 1,\r\n  \"hooks\": {\r\n    \"PreToolUse\": [\r\n      {\r\n        \"matcher\": \"Bash|PowerShell\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      },\r\n      {\r\n        \"matcher\": \"mcp__.*orca.*__.*\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ],\r\n    \"SessionEnd\": [\r\n      {\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  }\r\n}\r\n"
+      ],
+      [
+        "{\r\n  \"hooks\": {\r\n    \"Stop\": [\r\n      {\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"./n.sh\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  },\r\n  \"a\": 1\r\n}\r\n",
+        "{\r\n  \"hooks\": {\r\n    \"Stop\": [\r\n      {\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"./n.sh\"\r\n          }\r\n        ]\r\n      }\r\n    ],\r\n    \"PreToolUse\": [\r\n      {\r\n        \"matcher\": \"Bash|PowerShell\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      },\r\n      {\r\n        \"matcher\": \"mcp__.*orca.*__.*\",\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ],\r\n    \"SessionEnd\": [\r\n      {\r\n        \"hooks\": [\r\n          {\r\n            \"type\": \"command\",\r\n            \"command\": \"jitso hook guard\"\r\n          }\r\n        ]\r\n      }\r\n    ]\r\n  },\r\n  \"a\": 1\r\n}\r\n"
+      ]
+    ],
+    "ids": [
+      "no-hooks-member",
+      "user-hooks"
+    ]
+  },
+  "steps": [
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "claude",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "wrote .claude/settings.json",
+          "\"matcher\": \"Bash|PowerShell\""
+        ],
+        "stderr": [
+          {
+            "not_contains": "not laid out"
+          }
+        ],
+        "files": [
+          {
+            "path": ".claude/settings.json",
+            "equals": "{{out}}"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "claude",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "nothing to do"
+        ],
+        "files": [
+          {
+            "path": ".claude/settings.json",
+            "equals": "{{out}}"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "claude",
+        "--remove",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": ".claude/settings.json",
+            "equals": "{{seed}}"
+          }
+        ]
+      }
+    }
+  ]
+}

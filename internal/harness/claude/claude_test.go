@@ -215,7 +215,7 @@ func TestSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	pre := parsed.Hooks["PreToolUse"]
-	if len(pre) != 3 || pre[0]["matcher"] != "Edit" || pre[1]["matcher"] != "Bash" || pre[2]["matcher"] != "mcp__.*orca.*__.*" {
+	if len(pre) != 3 || pre[0]["matcher"] != "Edit" || pre[1]["matcher"] != "Bash|PowerShell" || pre[2]["matcher"] != "mcp__.*orca.*__.*" {
 		t.Errorf("PreToolUse: %v", pre)
 	}
 	if len(parsed.Hooks["SessionEnd"]) != 1 || len(parsed.Hooks["Stop"]) != 1 {

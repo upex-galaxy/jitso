@@ -1,0 +1,43 @@
+{
+  "id": "setup/instructions/user-scope-uses-userprofile-without-home",
+  "title": "without HOME, setup instructions --scope user finds the harness folders under USERPROFILE",
+  "source": [
+    "intended: docs/decisions.md, Release 11 (v1.2.0): the home folder is HOME, else USERPROFILE"
+  ],
+  "home": {
+    "files": {
+      "profile/.codex/config.toml": "model = \"x\"\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "setup",
+        "instructions",
+        "--scope",
+        "user",
+        "--yes"
+      ],
+      "env": {
+        "HOME": "",
+        "USERPROFILE": "{{HOME}}/profile"
+      },
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "created ~/.codex/AGENTS.md"
+        ],
+        "files": [
+          {
+            "path": "{{HOME}}/profile/.codex/AGENTS.md"
+          },
+          {
+            "path": "{{HOME}}/.codex",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

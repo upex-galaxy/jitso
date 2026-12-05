@@ -11,7 +11,7 @@ const canonical = `{
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
@@ -93,7 +93,7 @@ func TestRegisterTable(t *testing.T) {
 		{
 			"user keys and groups stay, JITSO groups follow the user's",
 			"{\n  \"$schema\": \"s\",\n  \"hooks\": {\n    \"PreToolUse\": [\n" + user("Bash", "./check.sh") + "\n    ],\n    \"Stop\": [\n" + user("", "./n.sh") + "\n    ]\n  },\n  \"env\": {\n    \"A\": \"1\"\n  }\n}\n",
-			"{\n  \"$schema\": \"s\",\n  \"hooks\": {\n    \"PreToolUse\": [\n" + user("Bash", "./check.sh") + ",\n" + grp("Bash", Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"Stop\": [\n" + user("", "./n.sh") + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  },\n  \"env\": {\n    \"A\": \"1\"\n  }\n}\n",
+			"{\n  \"$schema\": \"s\",\n  \"hooks\": {\n    \"PreToolUse\": [\n" + user("Bash", "./check.sh") + ",\n" + grp(MatcherShell, Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"Stop\": [\n" + user("", "./n.sh") + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  },\n  \"env\": {\n    \"A\": \"1\"\n  }\n}\n",
 		},
 		{
 			"hooks is created at the end of the root",
@@ -103,7 +103,7 @@ func TestRegisterTable(t *testing.T) {
 		{
 			"a legacy absolute command is replaced in place",
 			"{\n  \"hooks\": {\n    \"PreToolUse\": [\n" + grp("Bash", "'/old/place/jitso' hook guard") + "\n    ],\n    \"Stop\": [\n" + user("", "./n.sh") + "\n    ],\n    \"SessionEnd\": [\n" + grp("", "/old/jitso hook guard") + "\n    ]\n  }\n}\n",
-			"{\n  \"hooks\": {\n    \"PreToolUse\": [\n" + grp("Bash", Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"Stop\": [\n" + user("", "./n.sh") + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  }\n}\n",
+			"{\n  \"hooks\": {\n    \"PreToolUse\": [\n" + grp(MatcherShell, Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"Stop\": [\n" + user("", "./n.sh") + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  }\n}\n",
 		},
 		{
 			"duplicate JITSO groups collapse and a user handler beside a JITSO one stays",
@@ -112,7 +112,7 @@ func TestRegisterTable(t *testing.T) {
 				grp("Bash", Command) + ",\n" + grp("Bash", Command) + "\n    ]\n  }\n}\n",
 			"{\n  \"hooks\": {\n    \"PreToolUse\": [\n" +
 				"      {\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"./a.sh\"\n          }\n        ]\n      },\n" +
-				grp("Bash", Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  }\n}\n",
+				grp(MatcherShell, Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  }\n}\n",
 		},
 		{
 			"a JITSO handler under another event is removed and the event it empties goes",
@@ -224,8 +224,6 @@ func userStop(command string) string {
 
 func TestForeignLayoutsAreRefusedWhenAnEditIsNeeded(t *testing.T) {
 	docs := map[string]string{
-		"crlf":                          "{\r\n  \"a\": 1\r\n}\r\n",
-		"crlf with hooks":               strings.ReplaceAll("{\n"+userStop("./n.sh")+"\n}\n", "\n", "\r\n"),
 		"a group on one line":           "{\n  \"hooks\": {\n    \"Stop\": [\n      {\"hooks\": [{\"type\": \"command\", \"command\": \"./n.sh\"}]}\n    ]\n  }\n}\n",
 		"an inline handler array":       "{\n  \"hooks\": {\n    \"Stop\": [\n      {\n        \"hooks\": [{ \"type\": \"command\", \"command\": \"./n.sh\" }]\n      }\n    ]\n  }\n}\n",
 		"two keys on a line in hooks":   strings.Replace("{\n"+userStop("./n.sh")+"\n}\n", "\"command\",\n            \"command\"", "\"command\", \"command\"", 1),
@@ -260,10 +258,6 @@ func TestForeignLayoutsAreRefusedWhenAnEditIsNeeded(t *testing.T) {
 	if _, err := Unregister([]byte(foreign)); !errors.As(err, &p) || p.Kind != KindLayout {
 		t.Errorf("Unregister of foreign hooks: %v, want a layout problem", err)
 	}
-	crlf := strings.ReplaceAll(canonical, "\n", "\r\n")
-	if _, err := Unregister([]byte(crlf)); !errors.As(err, &p) || p.Kind != KindLayout {
-		t.Errorf("Unregister of a CRLF file: %v, want a layout problem", err)
-	}
 }
 
 // hooksMember is the hooks member Register writes into a 2-space file with no
@@ -289,9 +283,9 @@ func TestEditsOnlyTheHooksMember(t *testing.T) {
 		{"a number last", "{\n  \"n\": 12.50\n}", "{\n  \"n\": 12.50,\n" + hooksMember + "\n}"},
 		{"prettier inline arrays", prettier + "\n}\n", prettier + ",\n" + hooksMember + "\n}\n"},
 		{"prettier with hooks first", "{\n" + userStop("./n.sh") + ",\n  \"ask\": [\"x\"]\n}\n",
-			"{\n  \"hooks\": {\n    \"Stop\": [\n" + grp("", "./n.sh") + "\n    ],\n    \"PreToolUse\": [\n" + grp("Bash", Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  },\n  \"ask\": [\"x\"]\n}\n"},
+			"{\n  \"hooks\": {\n    \"Stop\": [\n" + grp("", "./n.sh") + "\n    ],\n    \"PreToolUse\": [\n" + grp(MatcherShell, Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  },\n  \"ask\": [\"x\"]\n}\n"},
 		{"hooks between foreign members", "{\n  \"a\": 1, \"b\": [1, 2],\n" + userStop("./n.sh") + ",\n  \"c\" : {\"d\": 1}\n}\n",
-			"{\n  \"a\": 1, \"b\": [1, 2],\n  \"hooks\": {\n    \"Stop\": [\n" + grp("", "./n.sh") + "\n    ],\n    \"PreToolUse\": [\n" + grp("Bash", Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  },\n  \"c\" : {\"d\": 1}\n}\n"},
+			"{\n  \"a\": 1, \"b\": [1, 2],\n  \"hooks\": {\n    \"Stop\": [\n" + grp("", "./n.sh") + "\n    ],\n    \"PreToolUse\": [\n" + grp(MatcherShell, Command) + ",\n" + grp("mcp__.*orca.*__.*", Command) + "\n    ],\n    \"SessionEnd\": [\n" + grp("", Command) + "\n    ]\n  },\n  \"c\" : {\"d\": 1}\n}\n"},
 		{"compact with spaces", "{\"a\": 1, \"b\": [1, 2]}\n", "{\"a\": 1, \"b\": [1, 2],\"hooks\":" + compactHooks + "}\n"},
 		{"compact with hooks first", "{\"hooks\":{\"Stop\":[]},\"a\": 1}", "{\"hooks\":{\"Stop\":[]," + compactHooks[1:] + ",\"a\": 1}"},
 	}
@@ -315,7 +309,7 @@ func TestEditsOnlyTheHooksMember(t *testing.T) {
 	}
 }
 
-const compactHooks = `{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"jitso hook guard"}]},{"matcher":"mcp__.*orca.*__.*","hooks":[{"type":"command","command":"jitso hook guard"}]}],"SessionEnd":[{"hooks":[{"type":"command","command":"jitso hook guard"}]}]}`
+const compactHooks = `{"PreToolUse":[{"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"jitso hook guard"}]},{"matcher":"mcp__.*orca.*__.*","hooks":[{"type":"command","command":"jitso hook guard"}]}],"SessionEnd":[{"hooks":[{"type":"command","command":"jitso hook guard"}]}]}`
 
 // Unregister takes the whole member out when the removal empties hooks, with
 // the comma and the line break that separated it from its neighbour.
@@ -494,7 +488,7 @@ func TestState(t *testing.T) {
 		want HookState
 	}{
 		{"absent", nil, HookState{}},
-		{"registered", []byte(canonical), HookState{Bash: true, MCP: true, SessionEnd: true, Commands: []string{Command}}},
+		{"registered", []byte(canonical), HookState{Bash: true, PowerShell: true, MCP: true, SessionEnd: true, Commands: []string{Command}}},
 		{
 			"legacy command on the Bash slot only",
 			[]byte("{\n  \"disableAllHooks\": true,\n  \"hooks\": {\n    \"PreToolUse\": [\n" + grp("Bash", "'/x/jitso' hook guard") + "\n    ]\n  }\n}\n"),
@@ -523,5 +517,64 @@ func TestState(t *testing.T) {
 	}
 	if !State(nil).None() || State([]byte(canonical)).None() {
 		t.Error("None is wrong")
+	}
+}
+
+// The earlier Claude Code group, matcher Bash, is not the desired state: it is
+// replaced. Codex's group keeps that matcher.
+func TestRegisterByHarness(t *testing.T) {
+	codex, err := RegisterCodex(nil, Command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := strings.Replace(canonical, MatcherShell, MatcherBash, 1); string(codex) != want || string(CodexFragment(Command)) != want {
+		t.Errorf("codex file:\n%s", codex)
+	}
+	if s := State(codex); !s.Registered() || s.PowerShell {
+		t.Errorf("state of the Bash group: %+v", s)
+	}
+	if again, err := RegisterCodex(codex, Command); err != nil || string(again) != string(codex) {
+		t.Errorf("a second RegisterCodex: %v\n%s", err, again)
+	}
+	if got := register(t, string(codex), Command); got != canonical {
+		t.Errorf("the Bash group is not upgraded:\n%s", got)
+	}
+	if out, err := Unregister(codex); err != nil || out != nil {
+		t.Errorf("Unregister of the Bash group: %q, %v", out, err)
+	}
+}
+
+func TestCRLFFileKeepsCRLF(t *testing.T) {
+	crlf := func(s string) string { return strings.ReplaceAll(s, "\n", "\r\n") }
+	for _, doc := range []string{"{\n  \"a\": 1\n}\n", "{}\n", "{\n" + userStop("./n.sh") + "\n}\n", "{\"a\":1}\n"} {
+		want := register(t, doc, Command)
+		got := register(t, crlf(doc), Command)
+		if got != crlf(want) {
+			t.Errorf("%q: got %q", doc, got)
+		}
+		if doc == "{}\n" {
+			continue
+		}
+		back, err := Unregister([]byte(got))
+		if err != nil || string(back) != crlf(doc) {
+			t.Errorf("%q: round trip gave %q, %v", doc, back, err)
+		}
+	}
+	if out, err := Unregister([]byte(crlf(canonical))); err != nil || out != nil {
+		t.Errorf("Unregister of a CRLF file of ours: %q, %v", out, err)
+	}
+}
+
+func TestMixedLineEndsAreRefused(t *testing.T) {
+	for name, doc := range map[string]string{
+		"crlf then lf": "{\r\n  \"a\": 1\n}\n",
+		"cr only":      "{\r  \"a\": 1\r}\r",
+		"a stray cr":   "{\r\n  \"a\": 1\r\r\n}\r\n",
+	} {
+		_, err := Register([]byte(doc), Command)
+		var p *Problem
+		if !errors.As(err, &p) || p.Kind != KindLineEnds || !strings.Contains(p.Message("f"), "mixes line ends") {
+			t.Errorf("%s: err = %v, want a line-end problem", name, err)
+		}
 	}
 }
