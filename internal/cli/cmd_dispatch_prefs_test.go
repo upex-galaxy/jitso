@@ -51,14 +51,22 @@ func TestDispatchPrefsLifecycle(t *testing.T) {
 		t.Fatalf("expected global prefs file: %v", err)
 	}
 
-	// 3. set updates conductor in one command and validates harness & model.
-	code, out, errOut = runHome("dispatch-prefs", "set", "conductor", "--harness", "antigravity", "--model", "gemini-2.5-pro", "--effort", "high")
-	if code != 0 || !strings.Contains(out, "conductor -> antigravity / gemini-2.5-pro") {
-		t.Fatalf("set valid failed: code=%d out=%q err=%q", code, out, errOut)
+	// 3. set accepts unrecognized models with a stderr warning, rejects bad syntax/harness, and updates conductor.
+	code, out, errOut = runHome("dispatch-prefs", "set", "conductor", "--harness", "antigravity", "--model", "nope-9000")
+	if code != 0 || !strings.Contains(out, "conductor -> antigravity / nope-9000") || !strings.Contains(errOut, "jitso: warning:") || !strings.Contains(errOut, "agy models") {
+		t.Fatalf("set unrecognized model should warn and succeed: code=%d out=%q err=%q", code, out, errOut)
 	}
-	code, _, errOut = runHome("dispatch-prefs", "set", "conductor", "--harness", "antigravity", "--model", "nope-9000")
-	if code != 2 || !strings.Contains(errOut, "unknown model") {
-		t.Fatalf("set invalid model: code=%d err=%q", code, errOut)
+	code, _, errOut = runHome("dispatch-prefs", "set", "conductor", "--harness", "antigravity", "--model", "bad model")
+	if code != 2 || !strings.Contains(errOut, "without spaces or control characters") {
+		t.Fatalf("set model with space should reject: code=%d err=%q", code, errOut)
+	}
+	code, _, errOut = runHome("dispatch-prefs", "set", "conductor", "--harness", "unknown-harness", "--model", "gemini-2.5-pro")
+	if code != 2 || !strings.Contains(errOut, "unknown harness") {
+		t.Fatalf("set unknown harness should reject: code=%d err=%q", code, errOut)
+	}
+	code, out, errOut = runHome("dispatch-prefs", "set", "conductor", "--harness", "antigravity", "--model", "gemini-2.5-pro", "--effort", "high")
+	if code != 0 || !strings.Contains(out, "conductor -> antigravity / gemini-2.5-pro") || errOut != "" {
+		t.Fatalf("set known model failed or warned: code=%d out=%q err=%q", code, out, errOut)
 	}
 
 	// 4. show --json returns updated effective preferences.

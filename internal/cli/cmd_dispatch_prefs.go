@@ -59,8 +59,14 @@ Harnesses: claude, codex, antigravity, opencode, pi
 Tiers:     conductor, operator, worker, subagent, reviewer
 Efforts:   low, medium, high, max (optional)
 
+Model validation is soft: unrecognized models are accepted and written with a
+warning on stderr. Only syntactically invalid values (empty, spaces or control
+characters) and unknown harnesses are rejected.
+List real models per harness: agy models, codex debug models, opencode models,
+pi (Claude accepts aliases and full model IDs).
+
   --harness  harness id (required)
-  --model    model id known to JITSO for that harness (required)
+  --model    model id for that harness; unknown models warn instead of failing (required)
   --effort   optional effort level (low, medium, high, max)
   --scope    global (default) or project`
 
@@ -268,9 +274,12 @@ func runDispatchPrefsShow(ctx *Context, args []string) error {
 			return fail.Env("HOME is not set")
 		}
 		globalPath = dispatchprefs.GlobalPath(home)
-		f, err := loadPrefsIfExists(globalPath, "~/"+dispatchprefs.GlobalRelPath, extra)
+		f, warns, err := loadPrefsIfExists(globalPath, "~/"+dispatchprefs.GlobalRelPath, extra)
 		if err != nil {
 			return err
+		}
+		for _, w := range warns {
+			ctx.Warn("jitso: warning: " + w)
 		}
 		globalFile = f
 	}
@@ -282,9 +291,12 @@ func runDispatchPrefsShow(ctx *Context, args []string) error {
 			}
 		} else {
 			projectPath = dispatchprefs.ProjectPath(proj.Primary)
-			f, err := loadPrefsIfExists(projectPath, dispatchprefs.ProjectRelPath, extra)
+			f, warns, err := loadPrefsIfExists(projectPath, dispatchprefs.ProjectRelPath, extra)
 			if err != nil {
 				return err
+			}
+			for _, w := range warns {
+				ctx.Warn("jitso: warning: " + w)
 			}
 			projectFile = f
 		}
@@ -394,7 +406,8 @@ func runDispatchPrefsSet(ctx *Context, args []string) error {
 	home := ctx.Home()
 	extra := knownExtraModels(ctx, home)
 	entry := dispatchprefs.Entry{Harness: harnessName, Model: model, Effort: effort}
-	if err := dispatchprefs.ValidateEntry(tier, entry, extra); err != nil {
+	warn, err := dispatchprefs.ValidateEntry(tier, entry, extra)
+	if err != nil {
 		return fail.Rejected(err.Error())
 	}
 
@@ -414,7 +427,7 @@ func runDispatchPrefsSet(ctx *Context, args []string) error {
 		displayPath = dispatchprefs.ProjectRelPath
 	}
 
-	existing, err := loadPrefsIfExists(targetPath, displayPath, extra)
+	existing, _, err := loadPrefsIfExists(targetPath, displayPath, extra)
 	if err != nil {
 		return err
 	}
@@ -438,6 +451,10 @@ func runDispatchPrefsSet(ctx *Context, args []string) error {
 	}
 	if err := os.WriteFile(targetPath, raw, 0o644); err != nil {
 		return fail.Envf("could not write %s: %v", displayPath, err)
+	}
+
+	if warn != "" {
+		ctx.Warn("jitso: warning: " + warn)
 	}
 
 	if effort != "" {
@@ -489,9 +506,12 @@ func runDispatchPrefsSync(ctx *Context, args []string) error {
 		extra := knownExtraModels(ctx, home)
 		globalPath := dispatchprefs.GlobalPath(home)
 		globalDisplay := "~/" + dispatchprefs.GlobalRelPath
-		globalFile, err := loadPrefsIfExists(globalPath, globalDisplay, extra)
+		globalFile, warns, err := loadPrefsIfExists(globalPath, globalDisplay, extra)
 		if err != nil {
 			return err
+		}
+		for _, w := range warns {
+			ctx.Warn("jitso: warning: " + w)
 		}
 		if globalFile == nil {
 			return fail.Rejected(globalDisplay + ` does not exist (run "jitso dispatch-prefs init" or "jitso dispatch-prefs set" first)`)
@@ -567,19 +587,19 @@ func runDispatchPrefsSync(ctx *Context, args []string) error {
 	})
 }
 
-func loadPrefsIfExists(path, display string, extraModels []string) (*dispatchprefs.File, error) {
+func loadPrefsIfExists(path, display string, extraModels []string) (*dispatchprefs.File, []string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, nil
+			return nil, nil, nil
 		}
-		return nil, fail.Envf("could not read %s: %v", display, err)
+		return nil, nil, fail.Envf("could not read %s: %v", display, err)
 	}
-	f, err := dispatchprefs.Parse(data, extraModels)
+	f, warns, err := dispatchprefs.Parse(data, extraModels)
 	if err != nil {
-		return nil, fail.Envf("%s is invalid: %v", display, err)
+		return nil, nil, fail.Envf("%s is invalid: %v", display, err)
 	}
-	return &f, nil
+	return &f, warns, nil
 }
 
 // knownExtraModels collects any additional model identifiers configured in the
