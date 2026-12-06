@@ -1,0 +1,183 @@
+{
+  "id": "argv/antigravity-direct",
+  "title": "an antigravity build in direct mode: run.sh starts agy with bypass, --add-dir for the ephemeral MCP plugin and guard, model, effort and -i first prompt",
+  "source": [
+    "intended: adapters lane (antigravity / agy 1.5.25: --dangerously-skip-permissions, --add-dir, --model, --effort, -i; ephemeral workspace plugin under .agents/plugins/j/ for MCP)"
+  ],
+  "intent": "Antigravity picks its own conversation id, so the launch records an empty session_id and no transcript. Project MCP servers travel in an ephemeral workspace plugin under <launch>/agy/.agents/plugins/j/ (command and args only, never env) and never touch ~/.gemini/config/.",
+  "tags": [
+    "posix"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-worker.yaml": {
+        "from": "agy-worker.yaml"
+      }
+    }
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "stdout": [
+          {
+            "regex": "\\njitso: note: antigravity keeps the owner's global MCP servers and plugins; the build's servers are added via an ephemeral launch plugin \\(--add-dir\\)\\n$"
+          }
+        ],
+        "registry": {
+          "count": 1,
+          "events": [
+            {
+              "at": 0,
+              "event": "launch",
+              "fields": {
+                "harness": "antigravity",
+                "session_id": "",
+                "transcript_path": null,
+                "agents_md": "full",
+                "package.guard": true,
+                "package.flag": "none",
+                "package.skills": [],
+                "mcp": [
+                  "dbhub"
+                ]
+              }
+            }
+          ]
+        },
+        "orca_calls": {
+          "verbs": [
+            "terminal create",
+            "terminal wait",
+            "terminal read"
+          ]
+        },
+        "files": [
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}",
+            "entries": [
+              {
+                "equals": "agy\nbrief.md\ncard.txt\nmcp.json\nrun.sh"
+              }
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins/j/plugin.json",
+            "json": [
+              {
+                "path": "name",
+                "equals": "j"
+              }
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins/j/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.dbhub.command",
+                "equals": "fixture-dbhub"
+              },
+              {
+                "path": "mcpServers.dbhub.args",
+                "equals": [
+                  "--transport",
+                  "stdio"
+                ]
+              }
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/hooks.json",
+            "json": [
+              {
+                "path": "jitso-guard.PreToolUse.0.matcher",
+                "equals": "run_command|mcp__.*orca.*__.*"
+              }
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/run.sh",
+            "executable": true,
+            "contains": [
+              "exec 'agy' "
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "exec": "run_sh",
+      "launch": "{{LAUNCH_ID}}",
+      "env": {
+        "PATH": "{{HOME}}/bin:{{BIN}}:/usr/bin:/bin"
+      },
+      "expect": {
+        "exit": 0,
+        "claude": {
+          "program": "agy",
+          "argv": [
+            "--dangerously-skip-permissions",
+            "--add-dir",
+            "{{PROJECT}}/.jitso/launches/{{LAUNCH_ID}}/agy",
+            "--model",
+            "gemini-4-neon-medium",
+            "--effort",
+            "medium",
+            "-i",
+            {
+              "regex": "^Read {{PROJECT}}/\\.jitso/launches/{{LAUNCH_ID}}/brief\\.md and follow it exactly\\. If you cannot read it, stop and say so in one line\\.\\nROUTE-SCOPE: none$"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "run": [
+        "build",
+        "validate",
+        "agy-worker"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "^ok agy-worker repo jitso/builds/agy-worker\\.yaml\\nchecked 1 builds: 1 ok, 0 invalid\\n$"
+          }
+        ]
+      }
+    }
+  ]
+}

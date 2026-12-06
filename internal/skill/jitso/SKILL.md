@@ -1,6 +1,6 @@
 ---
 name: jitso
-description: Use when launching, delegating to or supervising another agent session (a worker, conductor or subagent) in a project that has jitso/jitso.yaml, when writing a brief for one, composing a build for it, reading a JITSO launch card, or running jitso launch, arsenal, close, reap, fleet, link, graph, dispatch-prefs, build list, build validate, build draft or build save. Also use for a JITSO REJECTED message, a jitso brief warning, a guard advisory that names worker-start, start_worker, terminal create or a harness (claude, codex, opencode, pi), and whenever the words worker, conductor, subagent, build, card, brief, route scope, dispatch preferences or fleet come up. Load it before spawning any agent session, even if the user never says JITSO.
+description: Use when launching, delegating to or supervising another agent session (a worker, conductor or subagent) in a project that has jitso/jitso.yaml, when writing a brief for one, composing a build for it, reading a JITSO launch card, or running jitso launch, arsenal, close, reap, fleet, link, graph, dispatch-prefs, build list, build validate, build draft or build save. Also use for a JITSO REJECTED message, a jitso brief warning, a guard advisory that names worker-start, start_worker, terminal create or a harness (claude, codex, agy, antigravity, opencode, pi), and whenever the words worker, conductor, subagent, build, card, brief, route scope, dispatch preferences or fleet come up. Load it before spawning any agent session, even if the user never says JITSO.
 metadata:
   kind: workflow
 ---
@@ -45,7 +45,7 @@ The worker's `jitso` calls work on your repository (`JITSO_PROJECT`), so `fleet`
 
 ## What the guard advises on
 
-The guard is advisory-only and never blocks a command. When a tool call starts an agent outside `jitso launch` (Orca worker start, an Orca terminal or worktree that runs a harness, the orca-bridge `start_worker` tool, or `claude`, `codex`, `opencode`, `pi` run to open a session), the hook lets it through (`allow`) and prints a notice suggesting `jitso launch`:
+The guard is advisory-only and never blocks a command. When a tool call starts an agent outside `jitso launch` (Orca worker start, an Orca terminal or worktree that runs a harness, the orca-bridge `start_worker` tool, or `claude`, `codex`, `agy`, `opencode`, `pi` run to open a session), the hook lets it through (`allow`) and prints a notice suggesting `jitso launch`:
 
 ```
 JITSO advisory: consider launching workers with jitso launch --build <id> --brief <file> --mode fleet --run <run> [--worktree <sel>] so the session gets a build card and a launch log entry. (advisory: orchestration worker-start)

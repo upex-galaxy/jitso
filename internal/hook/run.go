@@ -118,7 +118,12 @@ func RunGuard(d Deps) {
 	launcher := Launcher{IsOwn: isOwn}
 	if match := launcher.Guard(input); match.Verb != "" {
 		pkg, _ := os.ReadFile(filepath.Join(dir, "package.json"))
-		io.WriteString(d.Stdout, string(Answer(Allow, match.Reason(pkg))))
+		reason := match.Reason(pkg)
+		if IsAntigravityInput(input) {
+			io.WriteString(d.Stdout, string(AntigravityAnswer(Allow, reason)))
+		} else {
+			io.WriteString(d.Stdout, string(Answer(Allow, reason)))
+		}
 	}
 }
 

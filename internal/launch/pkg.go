@@ -51,6 +51,9 @@ type Package struct {
 	// Flag is how the package folder reaches the harness (the package.flag
 	// of a launch that writes one): harness.Support.PackageFlag.
 	Flag string
+	// SkillsRoot is the relative folder inside pkg where skills are written
+	// (default ".claude/skills", ".agents/skills" for Antigravity).
+	SkillsRoot string
 }
 
 type packageSkill struct {
@@ -96,7 +99,11 @@ func (p Package) Ref() *registry.Package {
 // sets JITSO_PROJECT to it. A skill over the size a launch carries is a
 // rejection.
 func planPackage(b *catalog.Build, user catalog.User, checkout, home string, executable func() (string, error), support harness.Support) (Package, error) {
-	pkg := Package{Flag: support.PackageFlag, Home: home}
+	skillsRoot := support.SkillsRoot
+	if skillsRoot == "" {
+		skillsRoot = ".claude/skills"
+	}
+	pkg := Package{Flag: support.PackageFlag, Home: home, SkillsRoot: skillsRoot}
 	carriesJitso := false
 	for _, item := range b.SkillsFirst {
 		name, ok := catalog.UserName(item)
@@ -115,16 +122,24 @@ func planPackage(b *catalog.Build, user catalog.User, checkout, home string, exe
 		pkg.Skills = append(pkg.Skills, *s)
 	}
 	wantsJitso := b.Tier == catalog.TierConductor || slices.Contains(b.SkillsFirst, catalog.JitsoSkill)
-	if wantsJitso && !carriesJitso && support.PackageFlag != "" && !isFile(filepath.Join(checkout, ".claude", "skills", skill.Name, "SKILL.md")) {
+	if wantsJitso && !carriesJitso && support.PackageFlag != "" && !isFile(filepath.Join(checkout, filepath.FromSlash(skillsRoot), skill.Name, "SKILL.md")) {
 		pkg.JitsoSkill = true
 	}
 	registered := false
 	if support.ProjectGuard && home == "" {
-		doc, err := os.ReadFile(filepath.Join(checkout, ".claude", "settings.json"))
+		guardFile := support.ProjectGuardFile
+		if guardFile == "" {
+			guardFile = ".claude/settings.json"
+		}
+		doc, err := os.ReadFile(filepath.Join(checkout, filepath.FromSlash(guardFile)))
 		if err != nil {
 			doc = nil
 		}
-		registered = settingsjson.State(doc).Registered()
+		if guardFile == ".agents/hooks.json" {
+			registered = settingsjson.AntigravityState(doc).Registered()
+		} else {
+			registered = settingsjson.State(doc).Registered()
+		}
 	}
 	if !registered {
 		self, err := project.Self(executable)
@@ -234,8 +249,12 @@ func (p Package) write(dir string) (string, error) {
 		}
 		skills = append(append([]packageSkill(nil), skills...), embedded)
 	}
+	skillsRoot := p.SkillsRoot
+	if skillsRoot == "" {
+		skillsRoot = ".claude/skills"
+	}
 	for _, s := range skills {
-		base := filepath.Join(root, ".claude", "skills", s.name)
+		base := filepath.Join(root, filepath.FromSlash(skillsRoot), s.name)
 		for _, f := range s.files {
 			path := filepath.Join(base, filepath.FromSlash(f.rel))
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

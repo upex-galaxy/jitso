@@ -8,7 +8,7 @@ import (
 )
 
 // harnesses are the programs the guard advises launching through jitso.
-var harnesses = map[string]bool{"claude": true, "codex": true, "opencode": true, "pi": true}
+var harnesses = map[string]bool{"claude": true, "codex": true, "agy": true, "antigravity": true, "opencode": true, "pi": true}
 
 var (
 	// separators split a shell line into the commands that run: ; && || | &

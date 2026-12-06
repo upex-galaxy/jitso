@@ -15,6 +15,7 @@ import (
 	"github.com/upex-galaxy/jitso/internal/catalog"
 	"github.com/upex-galaxy/jitso/internal/fail"
 	"github.com/upex-galaxy/jitso/internal/harness"
+	"github.com/upex-galaxy/jitso/internal/harness/antigravity"
 	"github.com/upex-galaxy/jitso/internal/harness/claude"
 	"github.com/upex-galaxy/jitso/internal/harness/codex"
 	"github.com/upex-galaxy/jitso/internal/harness/opencode"
@@ -41,10 +42,11 @@ type Orca interface {
 
 // Adapters are the harnesses a build's harness field may name.
 var Adapters = map[string]harness.Adapter{
-	claude.Adapter{}.ID():   claude.Adapter{},
-	codex.Adapter{}.ID():    codex.Adapter{},
-	opencode.Adapter{}.ID(): opencode.Adapter{},
-	pi.Adapter{}.ID():       pi.Adapter{},
+	claude.Adapter{}.ID():      claude.Adapter{},
+	codex.Adapter{}.ID():       codex.Adapter{},
+	antigravity.Adapter{}.ID(): antigravity.Adapter{},
+	opencode.Adapter{}.ID():    opencode.Adapter{},
+	pi.Adapter{}.ID():          pi.Adapter{},
 }
 
 // Deps is everything a launch reads, writes or calls.
@@ -292,9 +294,10 @@ func Run(a Args, d Deps) error {
 const CrossNoteFormat = "cross-repo: %s cannot be given the launch folder, so the session may not be able to read its brief or write its report there"
 
 // crossNote is the note for a launch into another repository with a harness
-// that cannot be given the launch folder (only Claude Code can), "" otherwise.
+// that cannot be given the launch folder (only Claude Code and Antigravity can
+// via --add-dir), "" otherwise.
 func crossNote(target Target, adapter harness.Adapter) string {
-	if !target.Cross || adapter.ID() == "claude" {
+	if !target.Cross || adapter.ID() == "claude" || adapter.ID() == "antigravity" {
 		return ""
 	}
 	return fmt.Sprintf(CrossNoteFormat, adapter.ID())

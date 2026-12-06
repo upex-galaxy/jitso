@@ -1,6 +1,6 @@
 {
   "id": "setup/hook/harness-all-is-one-plan",
-  "title": "setup hook --harness all covers the four harnesses in one preview, one confirmation, one done line and one backup, and --remove undoes all of it",
+  "title": "setup hook --harness all covers the five harnesses in one preview, one confirmation, one done line and one backup, and --remove undoes all of it",
   "source": [
     "intended: setup hook for every harness (claude, codex, opencode, pi): one plan, one preview, one confirmation and one backup"
   ],
@@ -19,6 +19,7 @@
         "stdout": [
           "+++ b/.claude/settings.json",
           "+++ b/.codex/hooks.json",
+          "+++ b/.agents/hooks.json",
           "new file .opencode/plugins/jitso-guard.js (",
           "new file .pi/extensions/jitso-guard.js (",
           {
@@ -32,6 +33,10 @@
           },
           {
             "path": ".codex",
+            "exists": false
+          },
+          {
+            "path": ".agents/hooks.json",
             "exists": false
           },
           {
@@ -67,6 +72,10 @@
             "exists": false
           },
           {
+            "path": ".agents/hooks.json",
+            "exists": false
+          },
+          {
             "path": ".opencode",
             "exists": false
           },
@@ -90,10 +99,11 @@
         "stdout": [
           "created .claude/settings.json",
           "created .codex/hooks.json",
+          "created .agents/hooks.json",
           "created .opencode/plugins/jitso-guard.js",
           "created .pi/extensions/jitso-guard.js",
           "note: Codex runs project hooks only in a trusted project, after you approve them in Codex (/hooks)",
-          "note: commit .claude/settings.json, .codex/hooks.json, .opencode/plugins/jitso-guard.js and .pi/extensions/jitso-guard.js so linked worktrees and other clones get the guard",
+          "note: commit .claude/settings.json, .codex/hooks.json, .agents/hooks.json, .opencode/plugins/jitso-guard.js and .pi/extensions/jitso-guard.js so linked worktrees and other clones get the guard",
           {
             "not_regex": "jitso setup hook: done[\\s\\S]*jitso setup hook: done"
           },
@@ -107,6 +117,9 @@
           },
           {
             "path": ".codex/hooks.json"
+          },
+          {
+            "path": ".agents/hooks.json"
           },
           {
             "path": ".opencode/plugins/jitso-guard.js"
@@ -129,7 +142,7 @@
         "exit": 0,
         "stdout": [
           {
-            "equals": "jitso setup hook: nothing to do (the guard is already registered in .claude/settings.json, .codex/hooks.json, .opencode/plugins/jitso-guard.js and .pi/extensions/jitso-guard.js)\n"
+            "equals": "jitso setup hook: nothing to do (the guard is already registered in .claude/settings.json, .codex/hooks.json, .agents/hooks.json, .opencode/plugins/jitso-guard.js and .pi/extensions/jitso-guard.js)\n"
           }
         ]
       }
@@ -148,10 +161,12 @@
         "stdout": [
           "removed .claude/settings.json",
           "removed .codex/hooks.json",
+          "removed .agents/hooks.json",
           "removed .opencode/plugins/jitso-guard.js",
           "removed .pi/extensions/jitso-guard.js",
           "backed up .claude/settings.json to ",
           "backed up .codex/hooks.json to ",
+          "backed up .agents/hooks.json to ",
           "backed up .opencode/plugins/jitso-guard.js to ",
           "backed up .pi/extensions/jitso-guard.js to ",
           {
@@ -165,6 +180,10 @@
           },
           {
             "path": ".codex",
+            "exists": false
+          },
+          {
+            "path": ".agents/hooks.json",
             "exists": false
           },
           {
@@ -199,7 +218,7 @@
         "exit": 0,
         "stdout": [
           {
-            "equals": "jitso setup hook: nothing to do (no jitso hook entries in .claude/settings.json, .codex/hooks.json, .opencode/plugins/jitso-guard.js and .pi/extensions/jitso-guard.js)\n"
+            "equals": "jitso setup hook: nothing to do (no jitso hook entries in .claude/settings.json, .codex/hooks.json, .agents/hooks.json, .opencode/plugins/jitso-guard.js and .pi/extensions/jitso-guard.js)\n"
           }
         ]
       }

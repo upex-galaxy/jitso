@@ -229,8 +229,8 @@ func TestSetupUsageAnswers(t *testing.T) {
 		{"a flag of another command", []string{"setup", "hook", "--global"}, 2, "", "JITSO REJECTED: unknown argument \"--global\"\n"},
 		{"harness without a value", []string{"setup", "hook", "--harness"}, 2, "", "JITSO REJECTED: --harness needs a value\n"},
 		{"harness with a flag for a value", []string{"setup", "hook", "--harness", "--yes"}, 2, "", "JITSO REJECTED: --harness needs a value\n"},
-		{"harness with an unknown name", []string{"setup", "hook", "--harness", "claude,cursor"}, 2, "", "JITSO REJECTED: --harness must be a comma list of claude, codex, opencode and pi, or all\n"},
-		{"harness with an empty name", []string{"setup", "hook", "--harness", "claude,"}, 2, "", "JITSO REJECTED: --harness must be a comma list of claude, codex, opencode and pi, or all\n"},
+		{"harness with an unknown name", []string{"setup", "hook", "--harness", "claude,cursor"}, 2, "", "JITSO REJECTED: --harness must be a comma list of claude, codex, antigravity, opencode and pi, or all\n"},
+		{"harness with an empty name", []string{"setup", "hook", "--harness", "claude,"}, 2, "", "JITSO REJECTED: --harness must be a comma list of claude, codex, antigravity, opencode and pi, or all\n"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -644,7 +644,7 @@ func TestHookPlanCoversEveryHarnessInOnePlan(t *testing.T) {
 	for _, c := range hs.Plan.Effective() {
 		shown = append(shown, hs.Display(c.Path))
 	}
-	want := []string{".claude/settings.json", ".codex/hooks.json", ".opencode/plugins/jitso-guard.js", ".pi/extensions/jitso-guard.js"}
+	want := []string{".claude/settings.json", ".codex/hooks.json", ".agents/hooks.json", ".opencode/plugins/jitso-guard.js", ".pi/extensions/jitso-guard.js"}
 	if strings.Join(shown, " ") != strings.Join(want, " ") {
 		t.Errorf("plan paths %v", shown)
 	}

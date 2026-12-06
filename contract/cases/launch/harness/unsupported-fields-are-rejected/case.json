@@ -21,7 +21,11 @@
       "opencode-user-mcp",
       "pi-subagents",
       "pi-mcp",
-      "pi-user-mcp"
+      "pi-user-mcp",
+      "antigravity-subagents",
+      "antigravity-tools",
+      "antigravity-agents-md",
+      "antigravity-user-mcp"
     ],
     "rows": [
       [
@@ -89,6 +93,30 @@
         "anthropic/claude-haiku-5-5",
         "mcp: [user:engram]\n",
         "harness \"pi\" cannot give a session MCP servers"
+      ],
+      [
+        "antigravity",
+        "gemini-4-neon-medium",
+        "subagents: [plan]\n",
+        "harness \"antigravity\" cannot give a session subagents"
+      ],
+      [
+        "antigravity",
+        "gemini-4-neon-medium",
+        "tools: [Read]\n",
+        "harness \"antigravity\" cannot limit the tools of a session"
+      ],
+      [
+        "antigravity",
+        "gemini-4-neon-medium",
+        "agents_md: exclude\n",
+        "harness \"antigravity\" cannot keep AGENTS.md out of a session"
+      ],
+      [
+        "antigravity",
+        "gemini-4-neon-medium",
+        "mcp: [user:engram]\n",
+        "harness \"antigravity\" cannot give a session the user mcp server \"user:engram\""
       ]
     ]
   },

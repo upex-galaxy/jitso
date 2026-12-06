@@ -100,7 +100,7 @@ func ParseFlags(args []string, accept FlagSet) (flags Flags, rest []string, err 
 			i++
 			list, ok := parseHarnesses(args[i])
 			if !ok {
-				return Flags{}, nil, fail.Rejected("--harness must be a comma list of claude, codex, opencode and pi, or all")
+				return Flags{}, nil, fail.Rejected("--harness must be a comma list of claude, codex, antigravity, opencode and pi, or all")
 			}
 			flags.Harnesses = list
 		case FlagRemove:
@@ -124,6 +124,9 @@ func ParseFlags(args []string, accept FlagSet) (flags Flags, rest []string, err 
 func parseHarnesses(value string) (list []string, ok bool) {
 	chosen := map[string]bool{}
 	for _, name := range strings.Split(value, ",") {
+		if name == "agy" {
+			name = harnessAntigravity
+		}
 		switch {
 		case name == "all":
 			for _, h := range hookHarnesses {

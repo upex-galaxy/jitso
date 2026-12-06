@@ -11,7 +11,7 @@ import (
 // rather than directly: the four harnesses `jitso setup hook` hooks (claude,
 // codex, opencode, pi). It holds the same names as `harnesses`, the agents of
 // `orca terminal create --command`, but the two rules are judged apart.
-var directHarnesses = map[string]bool{"claude": true, "codex": true, "opencode": true, "pi": true}
+var directHarnesses = map[string]bool{"claude": true, "codex": true, "agy": true, "opencode": true, "pi": true}
 
 // noSession is the one table of the harness invocations that start no agent
 // session, by the first word after the program; every other invocation is
@@ -24,7 +24,13 @@ var noSession = map[string]map[string]string{
 		"-v": "", "--version": "", "-h": "", "--help": "",
 		"mcp": "", "doctor": "", "update": "", "install": "", "plugin": "eval", "setup-token": "", "auth": "",
 	},
-	"codex":    {"--version": "", "--help": "", "login": "", "logout": "", "mcp": "", "completion": ""},
+	"codex": {"--version": "", "--help": "", "login": "", "logout": "", "mcp": "", "completion": ""},
+	"agy": {
+		"-v": "", "--version": "", "-h": "", "--help": "", "help": "",
+		"mcp": "", "models": "", "agent": "", "agents": "", "plugin": "", "plugins": "",
+		"conversations": "", "changelog": "", "usage": "", "update": "", "install": "",
+		"remote-control": "", "acp": "",
+	},
 	"opencode": {"--version": "", "--help": "", "auth": "", "mcp": "", "models": "", "stats": "", "upgrade": ""},
 	"pi":       {"--version": "", "--help": ""},
 }

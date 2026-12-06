@@ -103,9 +103,14 @@ func checkClaude(p Ports) Line {
 		// A build may run in another harness: without claude, the machine
 		// can still launch those builds.
 		var others []string
-		for _, h := range []string{"codex", "opencode", "pi"} {
-			if _, err := p.LookPath(h); err == nil {
-				others = append(others, h)
+		for _, h := range []struct{ name, bin string }{
+			{"codex", "codex"},
+			{"antigravity", "agy"},
+			{"opencode", "opencode"},
+			{"pi", "pi"},
+		} {
+			if _, err := p.LookPath(h.bin); err == nil {
+				others = append(others, h.name)
 			}
 		}
 		if len(others) > 0 {

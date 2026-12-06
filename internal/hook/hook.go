@@ -37,6 +37,23 @@ func Answer(decision, reason string) []byte {
 	return append(out, '\n')
 }
 
+// AntigravityAnswer is the line a hook prints for Antigravity's PreToolUse
+// camelCase protocol: {"decision":"allow","reason":"..."} followed by a
+// newline. Always exits 0; the guard advises and never blocks (D7).
+func AntigravityAnswer(decision, reason string) []byte {
+	fields := jsonx.Object{
+		{Key: "decision", Value: decision},
+	}
+	if reason != "" {
+		fields = append(fields, jsonx.Field{Key: "reason", Value: reason})
+	}
+	out, err := jsonx.Marshal(fields)
+	if err != nil {
+		return nil
+	}
+	return append(out, '\n')
+}
+
 // field is the value of a key of a decoded JSON object, nil when it is not an
 // object or has no such key (JavaScript's `value?.key`).
 func field(v any, key string) any {

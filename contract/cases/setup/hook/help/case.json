@@ -17,7 +17,7 @@
         "stdout": [
           "Usage: jitso setup hook [--scope project|user] [--harness <list>] [--absolute] [--remove] [--force] [--dry-run] [--yes]",
           "--scope     project (default): this checkout; user: your own sessions, in every folder",
-          "--harness   claude, codex, opencode, pi as a comma list, or all (default: each one on PATH; claude when none is)",
+          "--harness   claude, codex, antigravity (alias: agy), opencode, pi as a comma list, or all (default: each one on PATH; claude when none is)",
           "--absolute  write this binary's absolute path instead of the word jitso",
           "--remove    remove the hook entries jitso added",
           "--force     replace or remove a guard file jitso did not generate (a backup is kept)"

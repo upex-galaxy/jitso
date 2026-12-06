@@ -6,12 +6,20 @@ import (
 	"github.com/upex-galaxy/jitso/internal/profile"
 )
 
+// harnessAliases maps accepted shorthand harness names to their canonical ID.
+var harnessAliases = map[string]string{
+	"agy": "antigravity",
+}
+
 // adapterOf is the adapter of the build's harness, the one lookup launch and
 // validate share. A build with no harness key takes the default one.
 func adapterOf(b *catalog.Build) (harness.Adapter, string, bool) {
 	name := catalog.DefaultHarness
 	if _, written := b.Raw.Get("harness"); written {
 		name = jsString(b, "harness")
+	}
+	if canonical, ok := harnessAliases[name]; ok {
+		name = canonical
 	}
 	a, ok := Adapters[name]
 	return a, name, ok
