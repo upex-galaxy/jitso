@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/upex-galaxy/jitso/internal/harness"
@@ -147,4 +148,73 @@ func TestInstallRejectsCollisionAndInvalidJSON(t *testing.T) {
 			t.Errorf("file modified on invalid JSON: %s", got)
 		}
 	})
+}
+
+func TestSharedCheckoutConcurrentInstallAndOrderedCleanup(t *testing.T) {
+	checkout := t.TempDir()
+	stateDir := filepath.Join(checkout, ".jitso")
+	idA := "L20261206T200010-aaaa"
+	idB := "L20261206T200011-bbbb"
+	dirA := filepath.Join(stateDir, "launches", idA)
+	dirB := filepath.Join(stateDir, "launches", idB)
+	for _, d := range []string{dirA, dirB} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		errs <- Install(checkout, ".agents/mcp_config.json", dirA, harness.MCPConfig{
+			Servers: []harness.MCPServer{{Name: "j_a", Command: "/bin/a"}},
+		})
+	}()
+	go func() {
+		defer wg.Done()
+		errs <- Install(checkout, ".agents/mcp_config.json", dirB, harness.MCPConfig{
+			Servers: []harness.MCPServer{{Name: "j_b", Command: "/bin/b"}},
+		})
+	}()
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent Install: %v", err)
+		}
+	}
+
+	target := filepath.Join(checkout, ".agents", "mcp_config.json")
+	raw, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("read target: %v", err)
+	}
+	if !strings.Contains(string(raw), `"j_a"`) || !strings.Contains(string(raw), `"j_b"`) {
+		t.Fatalf("expected both j_a and j_b after concurrent installs, got: %s", raw)
+	}
+
+	// Closing A must keep B's server intact.
+	if err := Cleanup(stateDir, idA); err != nil {
+		t.Fatalf("Cleanup A: %v", err)
+	}
+	raw, err = os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("target deleted while B still active: %v", err)
+	}
+	if strings.Contains(string(raw), `"j_a"`) || !strings.Contains(string(raw), `"j_b"`) {
+		t.Fatalf("after Cleanup A want only j_b, got: %s", raw)
+	}
+
+	// Closing B removes the file and empty .agents/ directory.
+	if err := Cleanup(stateDir, idB); err != nil {
+		t.Fatalf("Cleanup B: %v", err)
+	}
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Errorf("target still exists after both launches closed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(checkout, ".agents")); !os.IsNotExist(err) {
+		t.Errorf(".agents dir still exists after both launches closed: %v", err)
+	}
 }

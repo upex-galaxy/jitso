@@ -1,0 +1,85 @@
+{
+  "id": "launch/trust/antigravity-trust-dialog-still-blocked",
+  "title": "when agy remains blocked by agent-trust-workspace on the second wait, JITSO closes the terminal, rolls back .agents/mcp_config.json, does not edit user settings, and prints a clear retry hint",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: measured on agy 1.5.25 first launch in a fresh folder with .agents/mcp_config.json"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-worker.yaml": {
+        "from": "agy-worker.yaml"
+      }
+    }
+  },
+  "orca": {
+    "screens": [
+      "Accessing workspace:\n{{PROJECT}}\nDo you trust the contents of this project?\nAntigravity CLI requires permission to read, edit, and execute files here.\n> Yes, I trust this folder\n  No, exit\n↑/↓ Navigate · enter Confirm",
+      "❯ \n Gemini 4 Neon · medium"
+    ],
+    "wait_blocked": [
+      "agent-trust-workspace",
+      "agent-trust-workspace"
+    ]
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 3,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "contains": "jitso: terminal term_fake is blocked (agent-trust-workspace); it was closed"
+          },
+          {
+            "contains": "re-running the launch"
+          },
+          {
+            "contains": "trustedWorkspaces"
+          }
+        ],
+        "registry": {
+          "count": 0
+        },
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "exists": false
+          },
+          {
+            "path": "{{HOME}}/.gemini/antigravity-cli/settings.json",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

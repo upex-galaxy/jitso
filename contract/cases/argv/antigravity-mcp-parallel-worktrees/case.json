@@ -1,0 +1,218 @@
+{
+  "id": "argv/antigravity-mcp-parallel-worktrees",
+  "title": "two parallel antigravity launches in distinct linked worktrees of the same repo each get their own .agents/mcp_config.json and cwd, and closing one never deletes the other's config",
+  "source": [
+    "intended: measured on PR 6 live test; --worktree path:<linked> in the same repo must resolve Checkout to the linked worktree, not the primary checkout"
+  ],
+  "tags": [
+    "posix"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-a.yaml": {
+        "from": "agy-a.yaml"
+      },
+      "jitso/builds/agy-b.yaml": {
+        "from": "agy-b.yaml"
+      }
+    }
+  },
+  "orca": {
+    "cwds": [
+      "{{WORKTREE_a}}",
+      "{{WORKTREE_b}}"
+    ]
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "git_worktree": {
+        "name": "a"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_a}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "git_worktree": {
+        "name": "b"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "{{WORKTREE_b}}/.git"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-a",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--worktree",
+        "path:{{WORKTREE_a}}"
+      ],
+      "capture": {
+        "LAUNCH_A": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "exists": false
+          },
+          {
+            "path": "{{WORKTREE_a}}/.agents/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.j_dbhub.command",
+                "equals": "fixture-dbhub"
+              }
+            ],
+            "not_contains": [
+              "j_openapi"
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_A}}/run.sh",
+            "contains": [
+              "cd '{{WORKTREE_a}}' || exit 1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-b",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--worktree",
+        "path:{{WORKTREE_b}}"
+      ],
+      "capture": {
+        "LAUNCH_B": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "exists": false
+          },
+          {
+            "path": "{{WORKTREE_a}}/.agents/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.j_dbhub.command",
+                "equals": "fixture-dbhub"
+              }
+            ],
+            "not_contains": [
+              "j_openapi"
+            ]
+          },
+          {
+            "path": "{{WORKTREE_b}}/.agents/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.j_openapi.command",
+                "equals": "fixture-openapi"
+              }
+            ],
+            "not_contains": [
+              "j_dbhub"
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_B}}/run.sh",
+            "contains": [
+              "cd '{{WORKTREE_b}}' || exit 1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "close",
+        "{{LAUNCH_A}}"
+      ],
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": "{{WORKTREE_a}}/.agents/mcp_config.json",
+            "exists": false
+          },
+          {
+            "path": "{{WORKTREE_b}}/.agents/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.j_openapi.command",
+                "equals": "fixture-openapi"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "close",
+        "{{LAUNCH_B}}"
+      ],
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": "{{WORKTREE_b}}/.agents/mcp_config.json",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

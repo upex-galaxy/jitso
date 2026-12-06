@@ -49,6 +49,8 @@ func repositories(t *testing.T) (home project.Root, target, linked, alias string
 
 func TestResolveTarget(t *testing.T) {
 	home, target, linked, alias := repositories(t)
+	homeLinked := filepath.Join(filepath.Dir(home.Primary), "home-wt")
+	gitIn(t, home.Primary, "worktree", "add", "-q", "-b", "home-wt", homeLinked)
 	sub := filepath.Join(target, "sub")
 	tests := []struct {
 		name           string
@@ -60,6 +62,8 @@ func TestResolveTarget(t *testing.T) {
 	}{
 		{name: "no flag", primary: home.Primary, checkout: home.Primary},
 		{name: "a name selector", worktree: "name:x", primary: home.Primary, checkout: home.Primary},
+		{name: "a linked worktree of home via path", worktree: "path:" + homeLinked, primary: home.Primary, checkout: homeLinked},
+		{name: "a linked worktree of home via id", worktree: "id:u::" + homeLinked, primary: home.Primary, checkout: homeLinked},
 		{name: "an id selector names no target", worktree: "id:u::" + target, primary: home.Primary, checkout: home.Primary},
 		{name: "a folder of no repository", worktree: "path:/nowhere", primary: home.Primary, checkout: home.Primary},
 		{name: "repo", repo: target, primary: target, checkout: target, cross: true},

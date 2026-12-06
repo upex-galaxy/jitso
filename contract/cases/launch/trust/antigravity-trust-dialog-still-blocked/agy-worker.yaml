@@ -1,0 +1,16 @@
+id: agy-worker
+version: 1
+status: approved
+role: operator
+type: explorer
+work_kind: repo-exploration
+description: Antigravity worker with MCP for trust dialog blocked case.
+harness: antigravity
+model: gemini-4-neon-medium
+effort: medium
+mode_default: direct
+route_scope: [none]
+requires: []
+agents_md: full
+skills_first: []
+mcp: [dbhub]

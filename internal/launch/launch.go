@@ -561,6 +561,9 @@ func awaitReady(p prepared, d Deps, policy trust.Policy, term orca.Terminal) (tr
 // notIdle is the failure of a wait that did not end idle.
 func notIdle(p prepared, term orca.Terminal, w orca.Wait) error {
 	if w.Blocked != "" {
+		if w.Blocked == orca.TrustBlock && p.adapter.ID() == "antigravity" {
+			return fail.Envf("terminal %s is blocked (%s); it was closed. On a new folder, agy usually saves the folder as trusted on this first attempt, so re-running the launch succeeds (or add the folder to trustedWorkspaces in ~/.gemini/antigravity-cli/settings.json)", term.Handle, w.Blocked)
+		}
 		return fail.Envf("terminal %s is blocked (%s); it was closed", term.Handle, w.Blocked)
 	}
 	return fail.Envf("terminal %s did not reach %s in %d s; it was closed", term.Handle, p.adapter.Readiness(), IdleTimeoutMS/1000)

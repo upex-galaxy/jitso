@@ -13,12 +13,20 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/upex-galaxy/jitso/internal/harness"
+	"github.com/upex-galaxy/jitso/internal/project"
 )
 
 // ManifestFile is the tracking file written inside .jitso/launches/<id>/.
 const ManifestFile = "workspace-mcp.json"
+
+const (
+	lockTimeout = 5 * time.Second
+	lockStale   = 30 * time.Second
+	lockPoll    = 10 * time.Millisecond
+)
 
 type manifest struct {
 	Path        string   `json:"path"`
@@ -51,10 +59,35 @@ func Install(checkout, relPath, launchDir string, servers harness.MCPConfig) err
 	} else if !info.IsDir() {
 		return fmt.Errorf("cannot write %s: %s is not a directory", relPath, targetDir)
 	}
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		return fmt.Errorf("cannot create %s: %w", targetDir, err)
+	}
+	installed := false
+	if createdDir {
+		defer func() {
+			if !installed {
+				_ = os.Remove(targetDir)
+			}
+		}()
+	}
+	unlock, err := acquireLock(targetPath)
+	if err != nil {
+		return fmt.Errorf("cannot lock %s: %w", targetPath, err)
+	}
+	defer unlock()
 
 	doc, mcpServers, createdFile, err := readTarget(targetPath, relPath)
 	if err != nil {
 		return err
+	}
+	// If another active launch already created this file in the same checkout,
+	// inherit file/dir creation ownership so the last launch to close cleans up.
+	launchesDir := filepath.Dir(launchDir)
+	if !createdFile {
+		if sibling, ok := activeOwner(launchesDir, filepath.Base(launchDir), targetPath); ok {
+			createdFile = sibling.CreatedFile
+			createdDir = sibling.CreatedDir
+		}
 	}
 
 	added := make([]string, 0, len(servers.Servers))
@@ -83,9 +116,6 @@ func Install(checkout, relPath, launchDir string, servers harness.MCPConfig) err
 	if err != nil {
 		return fmt.Errorf("cannot encode %s: %w", targetPath, err)
 	}
-	if err := os.MkdirAll(targetDir, 0o755); err != nil {
-		return fmt.Errorf("cannot create %s: %w", targetDir, err)
-	}
 	if err := writeAtomic(targetPath, data); err != nil {
 		return fmt.Errorf("cannot write %s: %w", targetPath, err)
 	}
@@ -103,6 +133,7 @@ func Install(checkout, relPath, launchDir string, servers harness.MCPConfig) err
 	if err := os.WriteFile(filepath.Join(launchDir, ManifestFile), mData, 0o644); err != nil {
 		return fmt.Errorf("cannot write %s: %w", ManifestFile, err)
 	}
+	installed = true
 	return nil
 }
 
@@ -132,6 +163,21 @@ func Cleanup(stateDir, launchID string) error {
 		return nil
 	}
 
+	targetDir := filepath.Dir(m.Path)
+	if info, err := os.Stat(targetDir); err == nil && info.IsDir() {
+		unlock, err := acquireLock(m.Path)
+		if err != nil {
+			return fmt.Errorf("cannot lock %s: %w", m.Path, err)
+		}
+		defer func() {
+			unlock()
+			if m.CreatedDir {
+				// os.Remove succeeds only when the directory is empty.
+				_ = os.Remove(targetDir)
+			}
+		}()
+	}
+
 	targetRaw, err := os.ReadFile(m.Path)
 	if errors.Is(err, fs.ErrNotExist) {
 		_ = os.Remove(manifestPath)
@@ -156,13 +202,12 @@ func Cleanup(stateDir, launchID string) error {
 		}
 	}
 
-	if m.CreatedFile && len(mcpServers) == 0 && otherKeys == 0 {
+	launchesDir := filepath.Join(stateDir, "launches")
+	_, siblingActive := activeOwner(launchesDir, launchID, m.Path)
+
+	if m.CreatedFile && len(mcpServers) == 0 && otherKeys == 0 && !siblingActive {
 		if err := os.Remove(m.Path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("cannot remove %s: %w", m.Path, err)
-		}
-		if m.CreatedDir {
-			// os.Remove succeeds only when the directory is empty.
-			_ = os.Remove(filepath.Dir(m.Path))
 		}
 	} else {
 		doc["mcpServers"] = mcpServers
@@ -176,6 +221,57 @@ func Cleanup(stateDir, launchID string) error {
 	}
 	_ = os.Remove(manifestPath)
 	return nil
+}
+
+// acquireLock takes an atomic per-file directory lock (<targetPath>.jitso.lock).
+func acquireLock(targetPath string) (func(), error) {
+	lockDir := targetPath + ".jitso.lock"
+	deadline := time.Now().Add(lockTimeout)
+	for {
+		err := os.Mkdir(lockDir, 0o755)
+		if err == nil {
+			return func() { _ = os.Remove(lockDir) }, nil
+		}
+		if !errors.Is(err, fs.ErrExist) {
+			return nil, err
+		}
+		if info, statErr := os.Stat(lockDir); statErr == nil && time.Since(info.ModTime()) > lockStale {
+			_ = os.Remove(lockDir)
+			continue
+		}
+		if time.Now().After(deadline) {
+			return nil, fmt.Errorf("timed out waiting for lock %s", lockDir)
+		}
+		time.Sleep(lockPoll)
+	}
+}
+
+// activeOwner reports whether another launch under launchesDir (other than
+// skipID) has an active workspace-mcp.json targeting targetPath.
+func activeOwner(launchesDir, skipID, targetPath string) (manifest, bool) {
+	entries, err := os.ReadDir(launchesDir)
+	if err != nil {
+		return manifest{}, false
+	}
+	wantDir := filepath.Dir(targetPath)
+	wantBase := filepath.Base(targetPath)
+	for _, entry := range entries {
+		if !entry.IsDir() || entry.Name() == skipID {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(launchesDir, entry.Name(), ManifestFile))
+		if err != nil {
+			continue
+		}
+		var other manifest
+		if err := json.Unmarshal(raw, &other); err != nil || other.Path == "" {
+			continue
+		}
+		if filepath.Base(other.Path) == wantBase && project.SameDir(filepath.Dir(other.Path), wantDir) {
+			return other, true
+		}
+	}
+	return manifest{}, false
 }
 
 func readTarget(path, relPath string) (doc map[string]any, servers map[string]any, createdFile bool, err error) {

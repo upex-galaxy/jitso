@@ -119,6 +119,7 @@ Scenario (`orca` field of the case, all keys optional):
 |---|---|---|
 | `handle` | `term_fake` | the handle `terminal create` returns |
 | `cwd` | `{{PROJECT}}` | the folder reported as `worktreeId: "fake-uuid::<cwd>"`; `null` omits `worktreeId` |
+| `cwds` | `[]` | one folder per successive `terminal create` (overrides `cwd` for those calls; calls past the end fall back to `cwd`) |
 | `screens` | one idle Claude prompt screen: `"❯ \n medium · /effort\n bypass permissions on"` | successive `terminal read` answers; the last repeats |
 | `wait_times_out` | `false` | `terminal wait` answers `ok: false` |
 | `wait_blocked` | `[]` | one `blockedReason` per successive `terminal wait`: the n-th wait answers `ok: true`, `wait.satisfied: false`, that `blockedReason`, and exits `1` (as Orca does for a terminal blocked by an agent dialog); a wait past the end of the list is idle |
