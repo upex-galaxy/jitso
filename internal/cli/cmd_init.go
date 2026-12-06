@@ -209,6 +209,7 @@ func runInit(ctx *Context, args []string) error {
 	} else {
 		ctx.Println("next: jitso doctor checks the setup")
 	}
+	ctx.Println("tip: run jitso dispatch-prefs init to configure agent dispatch preferences across harnesses")
 	return nil
 }
 

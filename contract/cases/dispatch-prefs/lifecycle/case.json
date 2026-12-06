@@ -1,0 +1,187 @@
+{
+  "id": "dispatch-prefs/lifecycle",
+  "title": "dispatch-prefs init, set, show and sync manage global preferences and @DISPATCH-PREFERENCES.md idempotently and reversibly",
+  "source": [
+    "intended: docs/decisions.md (D6, agent dispatch preferences)"
+  ],
+  "home": {
+    "files": {
+      ".agents/AGENTS.md": "# Global\n\n@RTK.md\n",
+      ".claude/CLAUDE.md": "# Claude\n\n@RTK.md\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "dispatch-prefs",
+        "init",
+        "--yes"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": "{{HOME}}/.jitso/dispatch-preferences.yaml",
+            "exists": true,
+            "contains": [
+              "version: 1",
+              "conductor:",
+              "operator:",
+              "worker:",
+              "subagent:",
+              "reviewer:"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "set",
+        "conductor",
+        "--harness",
+        "antigravity",
+        "--model",
+        "gemini-2.5-pro",
+        "--effort",
+        "high"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "conductor -> antigravity / gemini-2.5-pro (effort: high)"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "set",
+        "conductor",
+        "--harness",
+        "antigravity",
+        "--model",
+        "unknown-model-xyz"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          "unknown model"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "show"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "Agent dispatch preferences",
+          "antigravity",
+          "gemini-2.5-pro"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "sync"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          "DISPATCH-PREFERENCES.md"
+        ],
+        "stderr": [
+          "--yes"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "sync",
+        "--yes"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": "{{HOME}}/.agents/DISPATCH-PREFERENCES.md",
+            "exists": true,
+            "contains": [
+              "# Agent dispatch preferences",
+              "antigravity / gemini-2.5-pro (effort: high)",
+              "explicit user request > project"
+            ]
+          },
+          {
+            "path": "{{HOME}}/.agents/AGENTS.md",
+            "exists": true,
+            "contains": [
+              "@RTK.md",
+              "@DISPATCH-PREFERENCES.md"
+            ]
+          },
+          {
+            "path": "{{HOME}}/.claude/CLAUDE.md",
+            "exists": true,
+            "contains": [
+              "@RTK.md",
+              "@DISPATCH-PREFERENCES.md"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "sync",
+        "--yes"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "nothing to do"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "sync",
+        "--remove",
+        "--yes"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": "{{HOME}}/.agents/DISPATCH-PREFERENCES.md",
+            "exists": false
+          },
+          {
+            "path": "{{HOME}}/.agents/AGENTS.md",
+            "equals": "# Global\n\n@RTK.md\n"
+          },
+          {
+            "path": "{{HOME}}/.claude/CLAUDE.md",
+            "equals": "# Claude\n\n@RTK.md\n"
+          }
+        ]
+      }
+    }
+  ]
+}
