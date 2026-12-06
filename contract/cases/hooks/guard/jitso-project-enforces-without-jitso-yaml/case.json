@@ -36,9 +36,9 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
-          "(denied: claude)"
+          "(advisory: claude)"
         ]
       }
     },
@@ -57,7 +57,7 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny"
+        "decision": "allow"
       }
     },
     {

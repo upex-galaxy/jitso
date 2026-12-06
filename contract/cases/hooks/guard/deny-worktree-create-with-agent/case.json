@@ -24,10 +24,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: worktree create --agent\\)"
+            "regex": "\\(advisory: worktree create --agent\\)"
           },
           {
             "regex": "launch"

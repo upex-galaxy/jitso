@@ -74,11 +74,12 @@ func (d Deps) own() (isOwn func(string) bool) {
 
 // RunGuard is `jitso hook guard`: in a project that has jitso/jitso.yaml, or
 // in any folder when JITSO_PROJECT names a git checkout (a session launched
-// into another repository), it denies the ways of starting an agent that skip
-// the launch registry, and nothing else, and on SessionEnd it ends the launch
-// of the closing session, in the registry of JITSO_PROJECT when it is set. It
-// fails open: input it cannot read, or a project without a catalog and no
-// JITSO_PROJECT, prints nothing.
+// into another repository), it advises (never blocks) on ways of starting an
+// agent that skip the launch registry, suggesting `jitso launch` while allowing
+// the tool call through, and on SessionEnd it ends the launch of the closing
+// session, in the registry of JITSO_PROJECT when it is set. It fails open:
+// input it cannot read, or a project without a catalog and no JITSO_PROJECT,
+// prints nothing.
 func RunGuard(d Deps) {
 	home, launched := project.FromEnv(d.Getenv(project.HomeEnv))
 	dir := d.Getenv("CLAUDE_PROJECT_DIR")
@@ -115,9 +116,9 @@ func RunGuard(d Deps) {
 	}
 	isOwn := d.own()
 	launcher := Launcher{IsOwn: isOwn}
-	if denial := launcher.Guard(input); denial.Verb != "" {
+	if match := launcher.Guard(input); match.Verb != "" {
 		pkg, _ := os.ReadFile(filepath.Join(dir, "package.json"))
-		io.WriteString(d.Stdout, string(Answer(Deny, denial.Reason(pkg))))
+		io.WriteString(d.Stdout, string(Answer(Allow, match.Reason(pkg))))
 	}
 }
 

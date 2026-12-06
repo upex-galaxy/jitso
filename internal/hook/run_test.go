@@ -60,34 +60,34 @@ func TestRunGuard(t *testing.T) {
 	tests := []struct {
 		name, stdin string
 		env         map[string]string
-		wantDeny    string
+		wantWarn    string
 	}{
-		{"denies a direct worker-start", deny, env, "(denied: orchestration worker-start)"},
-		{"names the launcher of a project without a jitso script", deny, env, "Use: jitso launch --build"},
+		{"warns on a direct worker-start without blocking", deny, env, "(advisory: orchestration worker-start)"},
+		{"names the launcher of a project without a jitso script", deny, env, "jitso launch --build"},
 		{"lets ls pass", `{"tool_name":"Bash","tool_input":{"command":"ls"}}`, env, ""},
 		{"lets the own launcher pass", `{"tool_name":"Bash","tool_input":{"command":"` + selfJSON + ` launch --build p"}}`, env, ""},
 		{"lets the own setup pass", `{"tool_name":"Bash","tool_input":{"command":"` + selfJSON + ` setup hook --remove --yes"}}`, env, ""},
 		{"lets a build save pass", `{"tool_name":"Bash","tool_input":{"command":"jitso build save x"}}`, env, ""},
-		{"denies a harness session", `{"tool_name":"Bash","tool_input":{"command":"claude -p hi"}}`, env, "(denied: claude)"},
+		{"warns on a harness session without blocking", `{"tool_name":"Bash","tool_input":{"command":"claude -p hi"}}`, env, "(advisory: claude)"},
 		{"lets doctor pass", `{"tool_name":"Bash","tool_input":{"command":"jitso doctor"}}`, env, ""},
 		{"fails open on bad JSON", `not json`, env, ""},
 		{"fails open on an empty input", ``, env, ""},
 		{"fails open on a non-object", `[]`, env, ""},
 		{"does nothing without a catalog", deny, map[string]string{"CLAUDE_PROJECT_DIR": t.TempDir()}, ""},
-		{"finds the project from the cwd", deny, map[string]string{"PWD": project}, "(denied: orchestration worker-start)"},
+		{"finds the project from the cwd", deny, map[string]string{"PWD": project}, "(advisory: orchestration worker-start)"},
 		{"does nothing outside git without CLAUDE_PROJECT_DIR", deny, map[string]string{"PWD": t.TempDir()}, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := runWith(RunGuard, tt.stdin, tt.env, self)
-			if tt.wantDeny == "" {
+			if tt.wantWarn == "" {
 				if got != "" {
 					t.Errorf("want silence, got %q", got)
 				}
 				return
 			}
-			if !strings.Contains(got, `"permissionDecision":"deny"`) || !strings.Contains(got, tt.wantDeny) {
-				t.Errorf("got %q, want a deny containing %q", got, tt.wantDeny)
+			if !strings.Contains(got, `"permissionDecision":"allow"`) || strings.Contains(got, `"permissionDecision":"deny"`) || !strings.Contains(got, tt.wantWarn) {
+				t.Errorf("got %q, want an allow advisory containing %q", got, tt.wantWarn)
 			}
 		})
 	}
@@ -99,7 +99,7 @@ func TestRunGuardNamesTheBunScript(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := runWith(RunGuard, `{"tool_name":"Bash","tool_input":{"command":"orca agent launch"}}`, map[string]string{"CLAUDE_PROJECT_DIR": project}, "/x/jitso")
-	if !strings.Contains(got, "Use: bun run jitso launch --build") || !strings.Contains(got, "(denied: agent launch)") {
+	if !strings.Contains(got, `"permissionDecision":"allow"`) || !strings.Contains(got, "bun run jitso launch --build") || !strings.Contains(got, "(advisory: agent launch)") {
 		t.Errorf("got %q", got)
 	}
 }

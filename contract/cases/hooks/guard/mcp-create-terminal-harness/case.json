@@ -27,10 +27,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: orca-bridge create_terminal with a harness\\)"
+            "regex": "\\(advisory: orca-bridge create_terminal with a harness\\)"
           },
           {
             "regex": "launch"

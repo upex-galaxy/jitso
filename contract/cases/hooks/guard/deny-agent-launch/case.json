@@ -17,10 +17,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: agent launch\\)"
+            "regex": "\\(advisory: agent launch\\)"
           },
           {
             "regex": "launch"

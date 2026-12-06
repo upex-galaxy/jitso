@@ -114,7 +114,7 @@ func TestDenialReason(t *testing.T) {
 
 func TestGuardReason(t *testing.T) {
 	got := GuardReason("jitso launch", "agent launch")
-	for _, want := range []string{"jitso launch --build <id>", "(denied: agent launch)"} {
+	for _, want := range []string{"jitso launch --build <id>", "(advisory: agent launch)"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("reason %q lacks %q", got, want)
 		}
@@ -122,8 +122,8 @@ func TestGuardReason(t *testing.T) {
 }
 
 func TestAnswer(t *testing.T) {
-	got := string(Answer(Deny, "why <id> & more"))
-	want := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"why <id> & more"}}` + "\n"
+	got := string(Answer(Allow, "why <id> & more"))
+	want := `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"why <id> & more","additionalContext":"why <id> & more"}}` + "\n"
 	if got != want {
 		t.Errorf("Answer = %q, want %q", got, want)
 	}

@@ -7,7 +7,7 @@ import (
 	"github.com/upex-galaxy/jitso/internal/jsconv"
 )
 
-// harnesses are the programs a terminal may not be started with outside jitso.
+// harnesses are the programs the guard advises launching through jitso.
 var harnesses = map[string]bool{"claude": true, "codex": true, "opencode": true, "pi": true}
 
 var (
@@ -129,10 +129,10 @@ func startsHarness(words []string) bool {
 	return false
 }
 
-// Denial is a Bash command or a tool call the guard refuses.
+// Denial is a Bash command or a tool call the guard advises on (never blocks).
 type Denial struct {
-	// Verb is what was denied, the word of `(denied: <verb>)`. Empty when the
-	// call is allowed.
+	// Verb is what triggered the notice, the word of `(advisory: <verb>)`. Empty
+	// when the guard stays silent.
 	Verb string
 }
 

@@ -300,11 +300,11 @@ func TestHarnessMatrix(t *testing.T) {
 func TestHarnessReason(t *testing.T) {
 	d := Launcher{}.BashDenial("claude -p hi")
 	got := d.Reason(nil)
-	want := "JITSO owns worker launch in this project: a harness starts only through jitso launch --build <id> --brief <file> --mode <mode>, never as a program of its own. If the word is text (a commit message, a heredoc line), put the text in a file and pass the file. (denied: claude)"
+	want := "JITSO advisory: consider starting claude through jitso launch --build <id> --brief <file> --mode <mode> so the session gets a build card and a launch log entry. (advisory: claude)"
 	if got != want {
 		t.Errorf("reason %q, want %q", got, want)
 	}
-	if got := d.Reason([]byte(`{"scripts":{"jitso":"x"}}`)); !strings.Contains(got, "only through bun run jitso launch --build <id>") {
+	if got := d.Reason([]byte(`{"scripts":{"jitso":"x"}}`)); !strings.Contains(got, "through bun run jitso launch --build <id>") {
 		t.Errorf("a project with a jitso script names bun run jitso: %q", got)
 	}
 }

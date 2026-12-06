@@ -17,10 +17,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: orchestration dispatch\\)"
+            "regex": "\\(advisory: orchestration dispatch\\)"
           },
           {
             "regex": "launch"

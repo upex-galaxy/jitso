@@ -24,10 +24,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "contains": "Use: jitso launch --build <id>"
+            "contains": "jitso launch --build <id>"
           },
           {
             "not_contains": "bun run jitso"

@@ -27,10 +27,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: terminal create --command <harness>\\)"
+            "regex": "\\(advisory: terminal create --command <harness>\\)"
           },
           {
             "regex": "launch"

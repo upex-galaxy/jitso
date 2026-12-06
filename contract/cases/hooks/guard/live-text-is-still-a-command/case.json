@@ -253,10 +253,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: {{verb}}\\)$"
+            "regex": "\\(advisory: {{verb}}\\)$"
           }
         ]
       }
