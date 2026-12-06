@@ -184,6 +184,7 @@ func projectHarnessFiles(checkout string) []harnessFile {
 	at := func(rel string) string { return filepath.Join(checkout, filepath.FromSlash(rel)) }
 	return []harnessFile{
 		{"codex", at(".codex/hooks.json"), ".codex/hooks.json", true, ""},
+		{"antigravity", at(".agents/hooks.json"), ".agents/hooks.json", true, ""},
 		{"opencode", at(".opencode/plugins/jitso-guard.js"), ".opencode/plugins/jitso-guard.js", false, "guard plugin"},
 		{"pi", at(".pi/extensions/jitso-guard.js"), ".pi/extensions/jitso-guard.js", false, "guard extension"},
 	}
@@ -202,6 +203,7 @@ func userHarnessFiles(p Ports) []harnessFile {
 	}
 	return []harnessFile{
 		{"codex", codex, codexShown, true, ""},
+		{"antigravity", at(".gemini/config/hooks.json"), "~/.gemini/config/hooks.json", true, ""},
 		{"opencode", at(".config/opencode/plugins/jitso-guard.js"), "~/.config/opencode/plugins/jitso-guard.js", false, "guard plugin"},
 		{"pi", at(".pi/agent/extensions/jitso-guard.js"), "~/.pi/agent/extensions/jitso-guard.js", false, "guard extension"},
 	}
@@ -242,7 +244,12 @@ func settingsPart(p Ports, f harnessFile, data []byte, scopeFlag string) (string
 	if data == nil {
 		data = []byte{}
 	}
-	st := settingsjson.State(data)
+	var st settingsjson.HookState
+	if f.harness == "antigravity" {
+		st = settingsjson.AntigravityState(data)
+	} else {
+		st = settingsjson.State(data)
+	}
 	if st.Err != nil {
 		return problemText(st.Err, f.shown), true
 	}
@@ -260,6 +267,9 @@ func settingsPart(p Ports, f harnessFile, data []byte, scopeFlag string) (string
 	}
 	if !st.Registered() {
 		return partial(st, f.shown) + ": run jitso setup hook --harness " + f.harness + scopeFlag, true
+	}
+	if f.harness == "antigravity" {
+		return "jitso hook guard is registered on PreToolUse (run_command, orca MCP) in " + f.shown, false
 	}
 	return "jitso hook guard is registered on PreToolUse (Bash, orca MCP) and SessionEnd in " + f.shown, false
 }

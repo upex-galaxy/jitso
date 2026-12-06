@@ -1,0 +1,17 @@
+# An antigravity conductor using the "agy" alias.
+id: agy-conductor
+version: 1
+status: approved
+tier: conductor
+role: conductor
+type: lead
+description: Coordinates workers through Antigravity.
+harness: agy
+model: gemini-4-neon-medium
+effort: low
+mode_default: fleet
+route_scope: [none]
+requires: []
+agents_md: full
+skills_first: []
+mcp: []

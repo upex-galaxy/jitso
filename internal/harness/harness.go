@@ -143,10 +143,17 @@ type Support struct {
 	// rejected, and the jitso skill is left to the session's own
 	// .agents/skills.
 	PackageFlag string
+	// SkillsRoot is the relative folder inside the launch package (and the
+	// checkout) where skills live, for example ".agents/skills". Empty
+	// defaults to ".claude/skills".
+	SkillsRoot string
 	// ProjectGuard: the harness reads the guard a project registers in
-	// .claude/settings.json, so a launch carries the guard only when the
-	// project lacks it. False: every launch carries it.
+	// ProjectGuardFile (default ".claude/settings.json"), so a launch carries
+	// the guard only when the project lacks it. False: every launch carries it.
 	ProjectGuard bool
+	// ProjectGuardFile is the relative path of the project guard file when
+	// ProjectGuard is true. Empty defaults to ".claude/settings.json".
+	ProjectGuardFile string
 	// Note is one line printed on stdout right after the card of every
 	// launch of this harness (a dry run too), "" for none.
 	Note string

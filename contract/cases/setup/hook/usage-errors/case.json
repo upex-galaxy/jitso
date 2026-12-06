@@ -166,7 +166,7 @@
         "exit": 2,
         "stderr": [
           {
-            "equals": "JITSO REJECTED: --harness must be a comma list of claude, codex, opencode and pi, or all\n"
+            "equals": "JITSO REJECTED: --harness must be a comma list of claude, codex, antigravity, opencode and pi, or all\n"
           }
         ]
       }
@@ -199,7 +199,7 @@
         "exit": 2,
         "stderr": [
           {
-            "equals": "JITSO REJECTED: --harness must be a comma list of claude, codex, opencode and pi, or all\n"
+            "equals": "JITSO REJECTED: --harness must be a comma list of claude, codex, antigravity, opencode and pi, or all\n"
           }
         ],
         "files": [

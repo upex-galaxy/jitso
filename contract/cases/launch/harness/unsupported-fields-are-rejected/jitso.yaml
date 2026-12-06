@@ -9,6 +9,7 @@ models:
   - gpt-5.5
   - opencode/deepseek-v4.1-flash-free
   - anthropic/claude-haiku-5-5
+  - gemini-4-neon-medium
 
 efforts: [low, medium, high]
 

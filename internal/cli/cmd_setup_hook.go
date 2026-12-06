@@ -56,13 +56,14 @@ func init() {
 		Order:     10,
 		UsageLine: "[--scope project|user] [--harness <list>] [--absolute] [--remove] [--force] [--dry-run] [--yes]",
 		Help: "setup hook registers `jitso hook guard` for Claude Code (.claude/settings.json),\n" +
-			"Codex (.codex/hooks.json), OpenCode (.opencode/plugins/jitso-guard.js) and Pi\n" +
-			"(.pi/extensions/jitso-guard.js), or in your home folder with --scope user:\n" +
-			"on PreToolUse for the shell tools (Claude Code: Bash and PowerShell; Codex:\n" +
-			"Bash) and the orca MCP tools, and on SessionEnd.\n" +
+			"Codex (.codex/hooks.json), Antigravity (.agents/hooks.json), OpenCode\n" +
+			"(.opencode/plugins/jitso-guard.js) and Pi (.pi/extensions/jitso-guard.js), or in\n" +
+			"your home folder with --scope user: on PreToolUse for the shell tools (Claude\n" +
+			"Code: Bash and PowerShell; Codex: Bash; Antigravity: run_command) and the orca\n" +
+			"MCP tools, and on SessionEnd (Claude Code and Codex).\n" +
 			"\n" +
 			"  --scope     project (default): this checkout; user: your own sessions, in every folder\n" +
-			"  --harness   claude, codex, opencode, pi as a comma list, or all (default: each one on PATH; claude when none is)\n" +
+			"  --harness   claude, codex, antigravity (alias: agy), opencode, pi as a comma list, or all (default: each one on PATH; claude when none is)\n" +
 			"  --absolute  write this binary's absolute path instead of the word jitso\n" +
 			"  --remove    remove the hook entries jitso added\n" +
 			"  --force     replace or remove a guard file jitso did not generate (a backup is kept)\n" +
@@ -74,14 +75,15 @@ func init() {
 
 // The harnesses setup hook guards, in plan order.
 const (
-	harnessClaude   = "claude"
-	harnessCodex    = "codex"
-	harnessOpenCode = "opencode"
-	harnessPi       = "pi"
+	harnessClaude      = "claude"
+	harnessCodex       = "codex"
+	harnessAntigravity = "antigravity"
+	harnessOpenCode    = "opencode"
+	harnessPi          = "pi"
 )
 
 // hookHarnesses are the names --harness takes, in plan order.
-var hookHarnesses = []string{harnessClaude, harnessCodex, harnessOpenCode, harnessPi}
+var hookHarnesses = []string{harnessClaude, harnessCodex, harnessAntigravity, harnessOpenCode, harnessPi}
 
 // setupSettingsRel is the Claude Code settings file, relative to the checkout
 // (project scope) or to HOME (user scope).
@@ -206,7 +208,7 @@ func HookPlan(ctx *Context, scope string, harnesses []string, absolute, remove, 
 	}
 	harnesses, ok := parseHarnesses(strings.Join(harnesses, ","))
 	if !ok {
-		return hs, fail.Rejected("--harness must be a comma list of claude, codex, opencode and pi, or all")
+		return hs, fail.Rejected("--harness must be a comma list of claude, codex, antigravity, opencode and pi, or all")
 	}
 	user := scope == "user"
 
@@ -261,7 +263,7 @@ func HookPlan(ctx *Context, scope string, harnesses []string, absolute, remove, 
 		}
 		b.displays = append(b.displays, hs.Display(f.path))
 		switch h {
-		case harnessClaude, harnessCodex:
+		case harnessClaude, harnessCodex, harnessAntigravity:
 			err = b.settings(f)
 		case harnessOpenCode:
 			err = b.generated(f, guardfiles.OpenCode(program, version.Current(), ""))
@@ -281,7 +283,11 @@ func HookPlan(ctx *Context, scope string, harnesses []string, absolute, remove, 
 func defaultHarnesses() []string {
 	var found []string
 	for _, h := range hookHarnesses {
-		if _, err := setupFindHarness(h); err == nil {
+		bin := h
+		if h == harnessAntigravity {
+			bin = "agy"
+		}
+		if _, err := setupFindHarness(bin); err == nil {
 			found = append(found, h)
 		}
 	}
@@ -326,6 +332,10 @@ func guardFile(ctx *Context, h, root string, user bool) (hookFile, error) {
 			dir = abs
 		}
 		return hookFile{harness: h, path: filepath.Join(dir, "hooks.json"), top: dir}, nil
+	case h == harnessAntigravity && !user:
+		rel, top = ".agents/hooks.json", ".agents"
+	case h == harnessAntigravity:
+		rel, top = ".gemini/config/hooks.json", ".gemini/config"
 	case h == harnessOpenCode && !user:
 		rel, top = ".opencode/plugins/jitso-guard.js", ".opencode"
 	case h == harnessOpenCode:
@@ -379,13 +389,16 @@ func (b *hookBuilder) settings(f hookFile) error {
 	if err != nil {
 		return err
 	}
-	register, fragment := settingsjson.Register, settingsjson.Fragment
-	if f.harness == harnessCodex {
+	register, unregister, fragment := settingsjson.Register, settingsjson.Unregister, settingsjson.Fragment
+	switch f.harness {
+	case harnessCodex:
 		register, fragment = settingsjson.RegisterCodex, settingsjson.CodexFragment
+	case harnessAntigravity:
+		register, unregister, fragment = settingsjson.RegisterAntigravity, settingsjson.UnregisterAntigravity, settingsjson.AntigravityFragment
 	}
 	var out []byte
 	if b.remove {
-		out, err = settingsjson.Unregister(old)
+		out, err = unregister(old)
 	} else {
 		out, err = register(old, b.command)
 	}

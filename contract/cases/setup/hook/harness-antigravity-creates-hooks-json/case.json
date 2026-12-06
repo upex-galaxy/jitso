@@ -1,0 +1,95 @@
+{
+  "id": "setup/hook/harness-antigravity-creates-hooks-json",
+  "title": "setup hook --harness antigravity (and alias agy) registers jitso-guard in .agents/hooks.json, preserves sibling hooks, and --remove undoes it",
+  "source": [
+    "intended: antigravity adapter (.agents/hooks.json named hook object, PreToolUse only)"
+  ],
+  "steps": [
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "antigravity",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "created .agents/hooks.json",
+          "note: commit .agents/hooks.json so linked worktrees and other clones get the guard",
+          {
+            "regex": "jitso setup hook: done\\n$"
+          }
+        ],
+        "files": [
+          {
+            "path": ".agents/hooks.json",
+            "json": [
+              {
+                "path": "",
+                "keys_exact": [
+                  "jitso-guard"
+                ]
+              },
+              {
+                "path": "jitso-guard.PreToolUse.0.matcher",
+                "equals": "run_command|mcp__.*orca.*__.*"
+              },
+              {
+                "path": "jitso-guard.PreToolUse.0.hooks.0.type",
+                "equals": "command"
+              },
+              {
+                "path": "jitso-guard.PreToolUse.0.hooks.0.command",
+                "equals": "jitso hook guard"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "agy",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "equals": "jitso setup hook: nothing to do (the guard is already registered in .agents/hooks.json)\n"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "setup",
+        "hook",
+        "--harness",
+        "antigravity",
+        "--remove",
+        "--yes"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "removed .agents/hooks.json",
+          {
+            "regex": "jitso setup hook: done\\n$"
+          }
+        ],
+        "files": [
+          {
+            "path": ".agents/hooks.json",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

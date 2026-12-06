@@ -1,0 +1,185 @@
+{
+  "id": "hooks/guard/antigravity-camel-case",
+  "title": "jitso hook guard handles Antigravity camelCase PreToolUse payloads (run_command and orca MCP) with advisory allow output, across evasion forms and false positives",
+  "source": [
+    "intended: antigravity adapter (camelCase toolCall.name/toolCall.args.CommandLine, top-level decision/reason JSON, advisory-only D7)"
+  ],
+  "steps": [
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_01",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "orca orchestration worker-start --run r1"
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "^\\{\"decision\":\"allow\",\"reason\":\"JITSO advisory: .*\\(advisory: orchestration worker-start\\)\"\\}\\n$"
+          }
+        ]
+      }
+    },
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_02",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "\"agy\" --model gemini-4-neon-medium"
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "^\\{\"decision\":\"allow\",\"reason\":\"JITSO advisory: .*\\(advisory: agy\\)\"\\}\\n$"
+          }
+        ]
+      }
+    },
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_03",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ls; env X=1 /usr/local/bin/agy -i hi"
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "^\\{\"decision\":\"allow\",\"reason\":\"JITSO advisory: .*\\(advisory: agy\\)\"\\}\\n$"
+          }
+        ]
+      }
+    },
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_04",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "bash -c 'agy -p hello'"
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "^\\{\"decision\":\"allow\",\"reason\":\"JITSO advisory: .*\\(advisory: agy\\)\"\\}\\n$"
+          }
+        ]
+      }
+    },
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_05",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo $(agy -p hi)"
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "^\\{\"decision\":\"allow\",\"reason\":\"JITSO advisory: .*\\(advisory: agy\\)\"\\}\\n$"
+          }
+        ]
+      }
+    },
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_06",
+          "name": "mcp__orca__start_worker",
+          "args": {
+            "spec": "do work"
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "^\\{\"decision\":\"allow\",\"reason\":\"JITSO advisory: .*\\(advisory: orca-bridge start_worker\\)\"\\}\\n$"
+          }
+        ]
+      }
+    },
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_07",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo \"never run agy or orca orchestration worker-start here\""
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ]
+      }
+    },
+    {
+      "hook": "guard",
+      "input": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "id": "toolu_08",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "agy models && agy plugin list"
+          }
+        },
+        "cwd": "{{PROJECT}}"
+      },
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -18,7 +18,26 @@ var orcaTool = regexp.MustCompile(`^mcp__.*orca.*__`)
 // its own syntax; the tools of an MCP server whose name contains orca by tool
 // name and arguments. Every other tool, and any field of the wrong type, passes
 // silently.
+// IsAntigravityInput reports whether input uses Antigravity's camelCase
+// PreToolUse payload shape (a toolCall object).
+func IsAntigravityInput(input map[string]any) bool {
+	_, ok := input["toolCall"].(map[string]any)
+	return ok
+}
+
 func (l Launcher) Guard(input map[string]any) Denial {
+	if tc, ok := input["toolCall"].(map[string]any); ok {
+		name, _ := text(tc["name"])
+		args := tc["args"]
+		if name == "run_command" {
+			command, ok := text(field(args, "CommandLine"))
+			if !ok {
+				return Denial{}
+			}
+			return l.BashDenial(command)
+		}
+		return Denial{Verb: mcpVerb(name, args)}
+	}
 	name, _ := text(input["tool_name"])
 	if name == "Bash" || name == "PowerShell" {
 		command, ok := text(field(input["tool_input"], "command"))

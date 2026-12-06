@@ -1,0 +1,125 @@
+{
+  "id": "argv/antigravity-fleet",
+  "title": "an antigravity conductor using the agy alias in fleet mode: no -i prompt, skills travel under pkg/.agents/skills via --add-dir",
+  "source": [
+    "intended: adapters lane (antigravity accepts alias agy, writes launch skills under pkg/.agents/skills for --add-dir)"
+  ],
+  "tags": [
+    "posix"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-conductor.yaml": {
+        "from": "agy-conductor.yaml"
+      }
+    }
+  },
+  "orca": {
+    "responses": {
+      "orchestration worker-start": {
+        "taskId": "task_1"
+      }
+    }
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-conductor",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "fleet",
+        "--run",
+        "run_1a2b"
+      ],
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "registry": {
+          "count": 1,
+          "events": [
+            {
+              "at": 0,
+              "event": "launch",
+              "fields": {
+                "harness": "antigravity",
+                "package.jitso_skill": true,
+                "package.flag": "add-dir",
+                "package.guard": true
+              }
+            }
+          ]
+        },
+        "files": [
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}",
+            "entries": [
+              {
+                "equals": "agy\nbrief.md\ncard.txt\nmcp.json\npkg\nrun.sh"
+              }
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/pkg/.agents/skills/jitso/SKILL.md"
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/hooks.json"
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "exec": "run_sh",
+      "launch": "{{LAUNCH_ID}}",
+      "env": {
+        "PATH": "{{HOME}}/bin:{{BIN}}:/usr/bin:/bin"
+      },
+      "expect": {
+        "exit": 0,
+        "claude": {
+          "program": "agy",
+          "argv": [
+            "--dangerously-skip-permissions",
+            "--add-dir",
+            "{{PROJECT}}/.jitso/launches/{{LAUNCH_ID}}/pkg",
+            "--add-dir",
+            "{{PROJECT}}/.jitso/launches/{{LAUNCH_ID}}/agy",
+            "--model",
+            "gemini-4-neon-medium",
+            "--effort",
+            "low"
+          ]
+        }
+      }
+    }
+  ]
+}
