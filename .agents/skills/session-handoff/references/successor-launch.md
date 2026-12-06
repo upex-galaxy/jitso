@@ -41,7 +41,7 @@ Identical except for who opens the terminal: print the launch line and the hando
 
 One sentence:
 
-> Read `<absolute path to the handoff>` top to bottom and continue that session exactly where it stopped.
+> Read `<absolute path to the handoff>` top to bottom, verify your own terminal handle and register the handoff, close predecessor `<predecessor-terminal-handle>` per `session-handoff-close`, and continue that session exactly where it stopped.
 
 If section 0 of the handoff names an order the successor must respect, say it in the prompt too. A file pointer reads as reference material; an instruction in the prompt reads as an instruction.
 
@@ -49,6 +49,18 @@ If section 0 of the handoff names an order the successor must respect, say it in
 
 1. Confirm on screen that the successor started and has the file.
 2. Save anything durable to memory, because the handoff is disposable and gitignored.
-3. Stop.
+3. Stop. Do **not** close your own terminal before the successor is confirmed alive.
 
-Do not close the predecessor's own terminal: ending it is the owner's call, and a session that closes itself cannot report that the handoff failed.
+The **successor** closes the predecessor's tab once it has read the handoff, verified its own
+handle (`$ORCA_TERMINAL_HANDLE` / `$env:ORCA_TERMINAL_HANDLE`), appended the entry to
+`<handoffs-dir>/handoff-registry.jsonl`, and notified the coordinator (when named) with both
+handles:
+
+```bash
+orca terminal close --terminal <predecessor-terminal-handle> --tab --json </dev/null
+```
+
+Use `--tab` for a single-pane tab so Orca durably removes its resume record (omit `--tab` if
+another live pane shares the tab; on Windows PowerShell omit `</dev/null`). If the predecessor
+cannot hand off (usage/weekly limit, frozen, crashed) or closing fails, notify the coordinator or
+owner to close it. Full protocol: user-level skill `session-handoff-close`.
