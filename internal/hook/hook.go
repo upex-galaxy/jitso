@@ -17,16 +17,22 @@ const (
 )
 
 // Answer is the line a hook prints for decision (Allow or Deny) with reason:
-// one JSON object and a newline, the shape Claude Code reads.
+// one JSON object and a newline, the shape Claude Code reads. For Allow with a
+// non-empty reason, it also emits additionalContext so harnesses that surface
+// advisory context on allowed PreToolUse calls show the warning to the agent.
 func Answer(decision, reason string) []byte {
-	out, err := jsonx.Marshal(jsonx.Object{{Key: "hookSpecificOutput", Value: jsonx.Object{
+	fields := jsonx.Object{
 		{Key: "hookEventName", Value: "PreToolUse"},
 		{Key: "permissionDecision", Value: decision},
 		{Key: "permissionDecisionReason", Value: reason},
-	}}})
+	}
+	if decision == Allow && reason != "" {
+		fields = append(fields, jsonx.Field{Key: "additionalContext", Value: reason})
+	}
+	out, err := jsonx.Marshal(jsonx.Object{{Key: "hookSpecificOutput", Value: fields}})
 	if err != nil {
-		// A string-only object always encodes; keep the hook closed anyway.
-		return []byte(`{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"JITSO hook: cannot encode the answer"}}` + "\n")
+		// Fail open: the guard advises and never blocks.
+		return nil
 	}
 	return append(out, '\n')
 }

@@ -9,7 +9,7 @@ func TestRules(t *testing.T) {
 	const (
 		dir    = "/p/.jitso/launches/L1"
 		head   = "## JITSO rules\n"
-		launch = "Start other agent sessions only with the card's `launch:` line."
+		launch = "Prefer starting other agent sessions with the card's `launch:` line."
 		budget = " The card's budget is your ceiling: near it, stop and report."
 		direct = "Load the card's skills before any other work. You may ask the human. Write your final report to `" + dir + "/report.md` and say its path in your last message."
 		fleet  = "Load the card's skills before any other work. Never ask a human. Questions go as `orca orchestration ask`; write your final report to `" + dir + "/report.md`, then send one `worker_done` (outcome, files, `--report-path`) whose body is at most three sentences. `SendMessage` is for talking to peers, never for questions or the final report."

@@ -15,10 +15,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: orchestration worker-start\\)"
+            "regex": "\\(advisory: orchestration worker-start\\)"
           },
           {
             "regex": "launch"

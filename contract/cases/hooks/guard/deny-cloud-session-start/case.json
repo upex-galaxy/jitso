@@ -43,10 +43,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "contains": "(denied: claude)"
+            "contains": "(advisory: claude)"
           }
         ]
       }

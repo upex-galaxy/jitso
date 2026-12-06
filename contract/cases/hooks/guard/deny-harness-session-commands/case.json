@@ -53,10 +53,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "^JITSO owns worker launch in this project: a harness starts only through (bun run jitso|jitso) launch --build <id> --brief <file> --mode <mode>, never as a program of its own\\. .*\\(denied: (claude|codex|opencode|pi)\\)$"
+            "regex": "^JITSO advisory: consider starting (claude|codex|opencode|pi) through (bun run jitso|jitso) launch --build <id> --brief <file> --mode <mode>.*\\(advisory: (claude|codex|opencode|pi)\\)$"
           }
         ]
       }

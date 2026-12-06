@@ -16,7 +16,8 @@
       "fleet",
       "arsenal",
       "link",
-      "graph"
+      "graph",
+      "dispatch-prefs"
     ]
   },
   "steps": [

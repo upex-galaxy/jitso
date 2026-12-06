@@ -21,10 +21,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: orca-bridge create_worktree with an agent\\)"
+            "regex": "\\(advisory: orca-bridge create_worktree with an agent\\)"
           },
           {
             "regex": "launch"

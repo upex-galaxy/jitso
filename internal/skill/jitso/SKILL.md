@@ -1,6 +1,6 @@
 ---
 name: jitso
-description: Use when launching, delegating to or supervising another agent session (a worker, conductor or subagent) in a project that has jitso/jitso.yaml, when writing a brief for one, composing a build for it, reading a JITSO launch card, or running jitso launch, arsenal, close, reap, fleet, link, graph, build list, build validate, build draft or build save. Also use for a JITSO REJECTED message, a jitso brief warning, a hook denial that names worker-start, start_worker, terminal create or a harness (claude, codex, opencode, pi), and whenever the words worker, conductor, subagent, build, card, brief, route scope or fleet come up. Load it before spawning any agent session, even if the user never says JITSO, because in these projects only jitso launch may start one.
+description: Use when launching, delegating to or supervising another agent session (a worker, conductor or subagent) in a project that has jitso/jitso.yaml, when writing a brief for one, composing a build for it, reading a JITSO launch card, or running jitso launch, arsenal, close, reap, fleet, link, graph, dispatch-prefs, build list, build validate, build draft or build save. Also use for a JITSO REJECTED message, a jitso brief warning, a guard advisory that names worker-start, start_worker, terminal create or a harness (claude, codex, opencode, pi), and whenever the words worker, conductor, subagent, build, card, brief, route scope, dispatch preferences or fleet come up. Load it before spawning any agent session, even if the user never says JITSO.
 metadata:
   kind: workflow
 ---
@@ -43,15 +43,23 @@ Your repository (home) keeps the builds, the briefs and the registry; the target
 
 The worker's `jitso` calls work on your repository (`JITSO_PROJECT`), so `fleet`, `close`, `link` and `--parent` see one fleet. A child it launches with no `--repo` opens in your repository, and its brief goes in your `.jitso/briefs/` (the card's `home` path).
 
-## What the guard blocks
+## What the guard advises on
 
-Only starting an agent outside `jitso launch`: Orca worker start, an Orca terminal or worktree that runs a harness, the orca-bridge `start_worker` tool, and `claude`, `codex`, `opencode` or `pi` run to open a session. A launch outside `jitso launch` has no card and no registry line, so the rule binds a session without the guard too. A denial looks like this:
+The guard is advisory-only and never blocks a command. When a tool call starts an agent outside `jitso launch` (Orca worker start, an Orca terminal or worktree that runs a harness, the orca-bridge `start_worker` tool, or `claude`, `codex`, `opencode`, `pi` run to open a session), the hook lets it through (`allow`) and prints a notice suggesting `jitso launch`:
 
 ```
-JITSO owns worker launch in this project. Use: jitso launch --build <id> --brief <file> --mode fleet --run <run> [--worktree <sel>]. ... (denied: orchestration worker-start)
+JITSO advisory: consider launching workers with jitso launch --build <id> --brief <file> --mode fleet --run <run> [--worktree <sel>] so the session gets a build card and a launch log entry. (advisory: orchestration worker-start)
 ```
 
-Do not retry the denied call or look for a way around it. Use `jitso launch`. The text shows the fleet shape: use `--mode direct` when the human talks to the worker, `--mode fleet` when you are a conductor.
+Prefer `jitso launch` so workers get a build card and a registry entry (`--mode direct` when the human talks to the worker, `--mode fleet` when you are a conductor).
+
+## Agent dispatch preferences
+
+`jitso dispatch-prefs` stores preferred `harness`, `model` and optional `effort` per task tier (`conductor`, `operator`, `worker`, `subagent`, `reviewer`) in `~/.jitso/dispatch-preferences.yaml` (global) and optional `jitso/dispatch-preferences.yaml` (project). Precedence is always explicit user request > project > global.
+
+- `jitso dispatch-prefs show [--json]` inspects effective preferences.
+- `jitso dispatch-prefs set <tier> --harness <h> --model <m> [--effort <e>]` updates one tier in one command, validating harness and model.
+- `jitso dispatch-prefs sync` writes `~/.agents/DISPATCH-PREFERENCES.md` and appends `@DISPATCH-PREFERENCES.md` to existing global instruction files (preview + confirmation, `--yes` to skip prompt, `--remove` to undo).
 
 ## Tiers
 
@@ -87,7 +95,7 @@ An Orca message leaves a trace; a Claude Code `SendMessage` does not. After each
 
 ## The rules at the end of brief.md
 
-They say: start other sessions only with the card's `launch:` line; when the build has a budget it is your ceiling, so near it stop and report; load the card's skills before any other work; a direct session may ask the human and ends with its report in `report.md` of its launch folder (it says the path in its last message), a fleet worker never asks a human: questions go as `orca orchestration ask`, the final report goes to `report.md` and then one `worker_done` of at most three sentences (`SendMessage` is for peers, never for questions or the report), and a file the brief names that it cannot read becomes an `ask` at once; never hand-edit `.jitso/launches.jsonl` or `.jitso/launches/`, except `report.md` in your own launch folder. Three more lines say how to reach another session: find it with `jitso fleet` (your own row is marked `(you)`, found by `JITSO_LAUNCH_ID`), use `SendMessage` then `jitso link` between two Claude Code sessions, or `orca orchestration send --to <handle> --from "$ORCA_TERMINAL_HANDLE"` otherwise, and also when a `SendMessage` is held, declined or not delivered, put your handle (`$ORCA_TERMINAL_HANDLE`) and name in every message, and answer with `orca orchestration reply`.
+They say: prefer starting other sessions with the card's `launch:` line; when the build has a budget it is your ceiling, so near it stop and report; load the card's skills before any other work; a direct session may ask the human and ends with its report in `report.md` of its launch folder (it says the path in its last message), a fleet worker never asks a human: questions go as `orca orchestration ask`, the final report goes to `report.md` and then one `worker_done` of at most three sentences (`SendMessage` is for peers, never for questions or the report), and a file the brief names that it cannot read becomes an `ask` at once; never hand-edit `.jitso/launches.jsonl` or `.jitso/launches/`, except `report.md` in your own launch folder. Three more lines say how to reach another session: find it with `jitso fleet` (your own row is marked `(you)`, found by `JITSO_LAUNCH_ID`), use `SendMessage` then `jitso link` between two Claude Code sessions, or `orca orchestration send --to <handle> --from "$ORCA_TERMINAL_HANDLE"` otherwise, and also when a `SendMessage` is held, declined or not delivered, put your handle (`$ORCA_TERMINAL_HANDLE`) and name in every message, and answer with `orca orchestration reply`.
 
 ## Ask before you change the setup
 

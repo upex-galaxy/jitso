@@ -20,10 +20,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: orca-bridge start_worker\\)"
+            "regex": "\\(advisory: orca-bridge start_worker\\)"
           },
           {
             "regex": "launch"

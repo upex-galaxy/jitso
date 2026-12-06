@@ -43,10 +43,10 @@
       },
       "expect": {
         "exit": 0,
-        "decision": "deny",
+        "decision": "allow",
         "reason": [
           {
-            "regex": "\\(denied: (claude|codex|opencode|pi|terminal create --command <harness>|orchestration worker-start)\\)$"
+            "regex": "\\(advisory: (claude|codex|opencode|pi|terminal create --command <harness>|orchestration worker-start)\\)$"
           }
         ]
       }

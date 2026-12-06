@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// directHarnesses are the programs a session may not run as a program of its
-// own (defect N-24): the four harnesses `jitso setup hook` guards (claude,
+// directHarnesses are the programs the guard advises launching through jitso
+// rather than directly: the four harnesses `jitso setup hook` hooks (claude,
 // codex, opencode, pi). It holds the same names as `harnesses`, the agents of
 // `orca terminal create --command`, but the two rules are judged apart.
 var directHarnesses = map[string]bool{"claude": true, "codex": true, "opencode": true, "pi": true}

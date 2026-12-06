@@ -209,24 +209,22 @@ async function main() {
   r = await outcome(() => handlers.tool_call({ toolName: "bash", input: { command: "echo FORBIDDEN" } }, piCtx));
   check("pi: fails open when jitso is not on PATH", !r.error && r.value === undefined, JSON.stringify(r));
 
-  // The real guard: a harness started directly in a JITSO project is denied.
+  // The real guard: advisory-only (never blocks direct harness or worker-start calls).
   usePath(jitsoDir("real", jitso));
   r = await outcome(() => before({ tool: "shell", sessionID: "oc-1", input: { command: "claude -p hi" } }));
-  check("opencode: the real guard denies claude -p hi", r.error instanceof Error && r.error.message.endsWith("(denied: claude)"), r.error ?? "no error");
+  check("opencode: the real guard allows claude -p hi (advisory only)", !r.error, r.error);
   r = await outcome(() => handlers.tool_call({ toolName: "bash", input: { command: "pi -p hi" } }, piCtx));
-  check("pi: the real guard denies pi -p hi", r.value?.block === true && r.value.reason.endsWith("(denied: pi)"), JSON.stringify(r));
+  check("pi: the real guard allows pi -p hi (advisory only)", !r.error && r.value === undefined, JSON.stringify(r));
   r = await outcome(() => handlers.tool_call({ toolName: "bash", input: { command: "git status" } }, piCtx));
   check("pi: the real guard allows git status", !r.error && r.value === undefined, JSON.stringify(r));
   r = await outcome(() => before({ tool: "shell", sessionID: "oc-1", input: { command: "claude --version" } }));
   check("opencode: the real guard allows claude --version", !r.error, r.error);
-  // OpenCode names an MCP tool <server>_<tool>, also inside Code Mode's
-  // execute (measured on 2.3.2): an orca server's start_worker is denied.
   r = await outcome(() => before({ tool: "orca-bridge_start_worker", sessionID: "oc-1", input: { runId: "r", spec: "s", placement: "p" } }));
-  check("opencode: the real guard denies orca-bridge_start_worker", r.error instanceof Error && r.error.message.includes("(denied: "), r.error ?? "no error");
+  check("opencode: the real guard allows orca-bridge_start_worker (advisory only)", !r.error, r.error);
   r = await outcome(() => before({ tool: "probe-srv_mem_search", sessionID: "oc-1", input: { query: "x" } }));
   check("opencode: another server's MCP tool passes", !r.error, r.error);
   r = await outcome(() => handlers.tool_call({ toolName: "mcp__orca-bridge__start_worker", input: { runId: "r", spec: "s", placement: "p" } }, piCtx));
-  check("pi: the real guard denies mcp__orca-bridge__start_worker", r.value?.block === true, JSON.stringify(r));
+  check("pi: the real guard allows mcp__orca-bridge__start_worker (advisory only)", !r.error && r.value === undefined, JSON.stringify(r));
 
   await cleanup();
   check("opencode: the cleanup disposes the hook", disposed);

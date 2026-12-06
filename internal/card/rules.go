@@ -47,7 +47,7 @@ const ReportFile = "report.md"
 // names the card's budget as the ceiling. launchDir is the absolute launch
 // folder, which holds the report file. It is pure.
 func Rules(mode string, hasBudget bool, launchDir string) string {
-	launch := "Start other agent sessions only with the card's `launch:` line."
+	launch := "Prefer starting other agent sessions with the card's `launch:` line."
 	if hasBudget {
 		launch += " The card's budget is your ceiling: near it, stop and report."
 	}
