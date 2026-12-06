@@ -29,7 +29,8 @@ func init() {
 			if err := ctx.OrcaInstalled(); err != nil {
 				return err
 			}
-			if _, err := ctx.HomeProject(); err != nil {
+			root, err := ctx.HomeProject()
+			if err != nil {
 				return err
 			}
 			store, err := ctx.Registry()
@@ -37,10 +38,11 @@ func init() {
 				return err
 			}
 			out, err := reap.Run(runs, reap.Deps{
-				Store: store,
-				Orca:  ctx.Orca(),
-				Now:   lifecycleNow(ctx),
-				Err:   ctx.Warn,
+				StateDir: root.StateDir(),
+				Store:    store,
+				Orca:     ctx.Orca(),
+				Now:      lifecycleNow(ctx),
+				Err:      ctx.Warn,
 			})
 			if err != nil {
 				return err

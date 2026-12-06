@@ -1,10 +1,10 @@
 {
   "id": "argv/antigravity-direct",
-  "title": "an antigravity build in direct mode: run.sh starts agy with bypass, --add-dir for the ephemeral MCP plugin and guard, model, effort and -i first prompt",
+  "title": "an antigravity build in direct mode: run.sh changes into the checkout and starts agy with bypass, --add-dir for guard hooks, model, effort and -i first prompt; MCP servers merge into .agents/mcp_config.json with j_ prefix and clean up on close",
   "source": [
-    "intended: adapters lane (antigravity / agy 1.5.25: --dangerously-skip-permissions, --add-dir, --model, --effort, -i; ephemeral workspace plugin under .agents/plugins/j/ for MCP)"
+    "intended: adapters lane (antigravity / agy 1.5.25: --dangerously-skip-permissions, --add-dir for hooks.json, --model, --effort, -i; project-scoped .agents/mcp_config.json with j_ server prefix)"
   ],
-  "intent": "Antigravity picks its own conversation id, so the launch records an empty session_id and no transcript. Project MCP servers travel in an ephemeral workspace plugin under <launch>/agy/.agents/plugins/j/ (command and args only, never env) and never touch ~/.gemini/config/.",
+  "intent": "Antigravity picks its own conversation id, so the launch records an empty session_id and no transcript. Project MCP servers are merged into <checkout>/.agents/mcp_config.json under the j_ prefix (command and args only, never env, never ~/.gemini/config/) instead of an ephemeral --add-dir plugin, run.sh changes into that checkout, hooks.json stays under <launch>/agy/.agents/hooks.json, and closing removes the generated .agents/mcp_config.json.",
   "tags": [
     "posix"
   ],
@@ -54,7 +54,7 @@
         ],
         "stdout": [
           {
-            "regex": "\\njitso: note: antigravity keeps the owner's global MCP servers and plugins; the build's servers are added via an ephemeral launch plugin \\(--add-dir\\)\\n$"
+            "regex": "\\njitso: note: antigravity keeps the owner's global MCP servers and plugins; the build's servers are merged into \\.agents/mcp_config\\.json \\(project-scoped, j_ prefix\\) and cleaned on close/reap\\n$"
           }
         ],
         "registry": {
@@ -90,28 +90,23 @@
             "path": ".jitso/launches/{{LAUNCH_ID}}",
             "entries": [
               {
-                "equals": "agy\nbrief.md\ncard.txt\nmcp.json\nrun.sh"
+                "equals": "agy\nbrief.md\ncard.txt\nmcp.json\nrun.sh\nworkspace-mcp.json"
               }
             ]
           },
           {
-            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins/j/plugin.json",
-            "json": [
-              {
-                "path": "name",
-                "equals": "j"
-              }
-            ]
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins",
+            "exists": false
           },
           {
-            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins/j/mcp_config.json",
+            "path": ".agents/mcp_config.json",
             "json": [
               {
-                "path": "mcpServers.dbhub.command",
+                "path": "mcpServers.j_dbhub.command",
                 "equals": "fixture-dbhub"
               },
               {
-                "path": "mcpServers.dbhub.args",
+                "path": "mcpServers.j_dbhub.args",
                 "equals": [
                   "--transport",
                   "stdio"
@@ -132,6 +127,7 @@
             "path": ".jitso/launches/{{LAUNCH_ID}}/run.sh",
             "executable": true,
             "contains": [
+              "cd '{{PROJECT}}' || exit 1",
               "exec 'agy' "
             ]
           }
@@ -162,6 +158,25 @@
             }
           ]
         }
+      }
+    },
+    {
+      "run": [
+        "close",
+        "{{LAUNCH_ID}}"
+      ],
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "exists": false
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/workspace-mcp.json",
+            "exists": false
+          }
+        ]
       }
     },
     {

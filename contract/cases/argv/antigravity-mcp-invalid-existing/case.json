@@ -1,0 +1,64 @@
+{
+  "id": "argv/antigravity-mcp-invalid-existing",
+  "title": "antigravity refuses to overwrite a corrupted .agents/mcp_config.json and fails clearly before opening a terminal",
+  "source": [
+    "intended: unfulfillable mcp: on antigravity must fail clearly without clobbering an unreadable .agents/mcp_config.json"
+  ],
+  "tags": [
+    "posix"
+  ],
+  "project": {
+    "files": {
+      ".agents/mcp_config.json": "{not valid json\n",
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-worker.yaml": {
+        "from": "agy-worker.yaml"
+      }
+    }
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 3,
+        "stderr": [
+          {
+            "contains": ".agents/mcp_config.json"
+          },
+          {
+            "contains": "valid JSON"
+          }
+        ],
+        "orca_calls": {
+          "verbs": []
+        },
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "equals": "{not valid json\n"
+          }
+        ]
+      }
+    }
+  ]
+}

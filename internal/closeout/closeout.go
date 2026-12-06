@@ -23,6 +23,7 @@ import (
 	"github.com/upex-galaxy/jitso/internal/orca"
 	"github.com/upex-galaxy/jitso/internal/registry"
 	"github.com/upex-galaxy/jitso/internal/usage"
+	"github.com/upex-galaxy/jitso/internal/workspacemcp"
 )
 
 // Usage is the reason of every rejection of the arguments.
@@ -125,6 +126,9 @@ func Run(id string, d Deps) (string, error) {
 	}
 	if slices.Contains(handles, handle) {
 		return "", fail.Envf("terminal %s is still open after close", handle)
+	}
+	if err := workspacemcp.Cleanup(d.StateDir, id); err != nil && d.Warn != nil {
+		d.Warn("jitso: warning: could not clean up workspace MCP for " + id + ": " + err.Error())
 	}
 	line := "jitso: closed " + id + " (terminal " + handle + ")"
 	if !l.Ended() {

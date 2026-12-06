@@ -1,13 +1,15 @@
 // Package antigravity is the Google Antigravity CLI (`agy`) adapter.
 //
 // Antigravity does not read a repository's .mcp.json and has no --mcp-config
-// CLI flag; `agy plugin install` installs globally under ~/.gemini/config/ and
-// would expose MCP servers across sessions. Instead, when a build names project
-// MCP servers, the adapter writes an ephemeral workspace plugin inside the
-// launch folder (<launch>/agy/.agents/plugins/j/) containing only command and
-// args (never env or secrets) and passes --add-dir <launch>/agy to `agy`. The
-// plugin name "j" keeps the tool prefix (`j_<server>_<tool>`) minimal so tool
-// names stay under Antigravity's 64-character limit.
+// CLI flag; `agy plugin install` and `agy mcp add` write globally under
+// ~/.gemini/config/, and agy 1.5.25 does not discover plugins from --add-dir.
+// Instead, when a build names project MCP servers, the adapter resolves
+// relative paths against RepoRoot, prefixes each server name with "j_" (so
+// tool names stay under Antigravity's 64-character limit and never collide
+// with owner entries), and asks the launcher to merge command and args (never
+// env or secrets) into <checkout>/.agents/mcp_config.json and run `agy` with
+// that checkout as its working directory. Guard hooks stay in
+// <launch>/agy/.agents/hooks.json passed via --add-dir.
 //
 // Antigravity picks its own conversation id, so NewSessionID and TranscriptPath
 // return "".
@@ -21,7 +23,6 @@ import (
 	"strings"
 
 	"github.com/upex-galaxy/jitso/internal/harness"
-	"github.com/upex-galaxy/jitso/internal/jsonx"
 	"github.com/upex-galaxy/jitso/internal/settingsjson"
 )
 
@@ -37,27 +38,26 @@ func (Adapter) ID() string { return "antigravity" }
 func (Adapter) Readiness() string { return "tui-idle" }
 
 // Note is printed after the card of every antigravity launch.
-const Note = "jitso: note: antigravity keeps the owner's global MCP servers and plugins; the build's servers are added via an ephemeral launch plugin (--add-dir)"
+const Note = "jitso: note: antigravity keeps the owner's global MCP servers and plugins; the build's servers are merged into .agents/mcp_config.json (project-scoped, j_ prefix) and cleaned on close/reap"
 
-// Launch-folder paths for the ephemeral plugin and guard.
+// Launch-folder and workspace paths for guard hooks and project MCP servers.
 const (
-	ConfigDir          = "agy"
-	PluginName         = "j"
-	PluginDir          = ConfigDir + "/.agents/plugins/" + PluginName
-	PluginManifestFile = PluginDir + "/plugin.json"
-	PluginMCPFile      = PluginDir + "/mcp_config.json"
-	HooksFile          = ConfigDir + "/.agents/hooks.json"
+	ConfigDir        = "agy"
+	HooksFile        = ConfigDir + "/.agents/hooks.json"
+	WorkspaceMCPFile = ".agents/mcp_config.json"
+	ServerPrefix     = "j_"
 
-	// MaxToolNameLen is Antigravity's limit for <plugin>_<server>_<tool>.
+	// MaxToolNameLen is Antigravity's limit for <server>_<tool>.
 	MaxToolNameLen = 64
 )
 
-// Support: project MCP servers via ephemeral launch plugin, skills via
-// --add-dir (.agents/skills), and project guard in .agents/hooks.json.
+// Support: project MCP servers via workspace .agents/mcp_config.json, skills
+// via --add-dir (.agents/skills), and project guard in .agents/hooks.json.
 // No subagents, no tool allowlist, no AGENTS.md exclusion, no user/cloud MCP.
 func (Adapter) Support() harness.Support {
 	return harness.Support{
 		MCP:              true,
+		WorkspaceMCP:     true,
 		PackageFlag:      "add-dir",
 		SkillsRoot:       ".agents/skills",
 		ProjectGuard:     true,
@@ -66,38 +66,37 @@ func (Adapter) Support() harness.Support {
 	}
 }
 
-// Spec builds the argv and launch-folder files (ephemeral MCP plugin and/or
-// guard hooks.json) for one launch.
+// Spec builds the argv, workspace MCP entries, and launch-folder guard
+// hooks.json for one launch.
 func (Adapter) Spec(in harness.SpecInput) (harness.Spec, error) {
 	mcp, err := harness.CopyServers(in.MCPNames, in.RepoServers, in.UserServers)
 	if err != nil {
 		return harness.Spec{}, err
 	}
 	mcp = resolveMCPPaths(mcp, in.RepoRoot)
-	var files []harness.File
+	var workspaceMCP *harness.WorkspaceMCP
+	cwd := ""
 	if len(mcp.Servers) > 0 {
-		for _, s := range mcp.Servers {
+		prefixed := make([]harness.MCPServer, len(mcp.Servers))
+		for i, s := range mcp.Servers {
 			if s.Def != nil {
 				return harness.Spec{}, fmt.Errorf(`user mcp server "%s" cannot travel to antigravity`, s.Name)
 			}
-			// Prefix is "<plugin>_<server>_": must leave room for tool names under 64 chars.
-			if len(PluginName)+1+len(s.Name)+1 >= MaxToolNameLen {
+			prefixedName := ServerPrefix + s.Name
+			// Prefix is "j_<server>_": must leave room for tool names under 64 chars.
+			if len(prefixedName)+1 >= MaxToolNameLen {
 				return harness.Spec{}, fmt.Errorf(`mcp server "%s" name is too long for antigravity's 64-character tool name limit`, s.Name)
 			}
+			s.Name = prefixedName
+			prefixed[i] = s
 		}
-		manifest, err := pluginManifest()
-		if err != nil {
-			return harness.Spec{}, err
+		workspaceMCP = &harness.WorkspaceMCP{
+			RelPath: WorkspaceMCPFile,
+			Servers: harness.MCPConfig{Servers: prefixed},
 		}
-		mcpData, err := jsonx.MarshalIndent(mcp, "  ")
-		if err != nil {
-			return harness.Spec{}, err
-		}
-		files = append(files,
-			harness.File{Name: PluginManifestFile, Data: manifest},
-			harness.File{Name: PluginMCPFile, Data: append(mcpData, '\n')},
-		)
+		cwd = in.Checkout
 	}
+	var files []harness.File
 	if in.GuardCommand != "" {
 		files = append(files, harness.File{
 			Name: HooksFile,
@@ -105,24 +104,12 @@ func (Adapter) Spec(in harness.SpecInput) (harness.Spec, error) {
 		})
 	}
 	return harness.Spec{
-		Argv:      Argv(in, len(files) > 0),
-		MCPConfig: mcp,
-		Files:     files,
+		Argv:         Argv(in, len(files) > 0),
+		Cwd:          cwd,
+		MCPConfig:    mcp,
+		WorkspaceMCP: workspaceMCP,
+		Files:        files,
 	}, nil
-}
-
-func pluginManifest() ([]byte, error) {
-	doc := jsonx.Object{
-		{Key: "name", Value: PluginName},
-		{Key: "displayName", Value: "JITSO launch MCP"},
-		{Key: "version", Value: "0.1.0"},
-		{Key: "description", Value: "Ephemeral MCP servers for a JITSO launch"},
-	}
-	out, err := jsonx.MarshalIndent(doc, "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(out, '\n'), nil
 }
 
 // Argv is the agy argv for in, program first. --add-dir is repeatable in agy.

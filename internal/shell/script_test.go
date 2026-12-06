@@ -77,3 +77,14 @@ func TestRunScriptCat(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestRunScriptIn(t *testing.T) {
+	got, err := RunScriptIn("/a b/repo", []harness.EnvVar{{Name: "JITSO_LAUNCH_ID", Value: "L1"}}, []string{"agy", "--model", "m"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "#!/bin/sh\nexport JITSO_LAUNCH_ID='L1'\ncd '/a b/repo' || exit 1\nexec 'agy' '--model' 'm'\n"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

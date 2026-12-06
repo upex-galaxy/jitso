@@ -27,6 +27,7 @@ import (
 	"github.com/upex-galaxy/jitso/internal/project"
 	"github.com/upex-galaxy/jitso/internal/registry"
 	"github.com/upex-galaxy/jitso/internal/trust"
+	"github.com/upex-galaxy/jitso/internal/workspacemcp"
 )
 
 // Orca is the part of the Orca client a launch uses.
@@ -134,6 +135,11 @@ func Run(a Args, d Deps) error {
 		return err
 	}
 	mcp := MCPAfterExclude(p.MCP, a.MCPExclude)
+	if adapter.Support().WorkspaceMCP && len(projectNames(mcp)) > 0 && a.Worktree != nil {
+		if _, ok := trust.SelectorPath(*a.Worktree); !ok {
+			return fail.Rejectedf(`harness "%s" with MCP servers needs a worktree path (omit --worktree, or pass path:<dir> or id:<uuid>::<dir>) so JITSO can write .agents/mcp_config.json before the session starts`, adapter.ID())
+		}
+	}
 	lookup := d.LookupEnv
 	if lookup == nil {
 		lookup = os.LookupEnv
@@ -442,6 +448,7 @@ func execute(p prepared, d Deps) (err error) {
 	registered := false
 	defer func() {
 		if !registered {
+			_ = workspacemcp.Cleanup(d.Root.StateDir(), p.id)
 			os.RemoveAll(dir)
 		}
 	}()
@@ -458,6 +465,9 @@ func execute(p prepared, d Deps) (err error) {
 	if why := policy.Place(term.WorktreePath, deref(p.args.Worktree)); why != "" {
 		abandon()
 		return fail.Rejected(why)
+	}
+	if files.workspaceMCPDir != "" && term.WorktreePath != "" && !project.SameDir(term.WorktreePath, files.workspaceMCPDir) {
+		d.Warn("jitso: warning: workspace MCP config was written in " + files.workspaceMCPDir + " but Orca opened the terminal in " + term.WorktreePath)
 	}
 
 	outcome, err := awaitReady(p, d, policy, term)
