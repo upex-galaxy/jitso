@@ -178,6 +178,10 @@ type SpecInput struct {
 	UserLayer *UserLayer
 	// MCPConfigPath is the strict MCP file written for this launch.
 	MCPConfigPath string
+	// RepoRoot is the primary checkout of the target repository, where .mcp.json
+	// lives. Adapters that launch MCP servers from an isolated folder (such as
+	// Antigravity's ephemeral plugin) use it to resolve relative MCP paths.
+	RepoRoot string
 	// MCPNames are the servers the session gets, in order.
 	MCPNames []string
 	// RepoServers is the mcpServers table of the repo's .mcp.json, as decoded JSON.

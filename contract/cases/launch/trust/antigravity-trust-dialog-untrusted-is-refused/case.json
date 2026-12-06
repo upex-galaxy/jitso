@@ -1,0 +1,88 @@
+{
+  "id": "launch/trust/antigravity-trust-dialog-untrusted-is-refused",
+  "title": "an antigravity terminal in an untrusted folder is refused without sending keys, closes the terminal, and does not touch ~/.gemini/antigravity-cli/settings.json",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: measured on agy 1.5.25; untrusted folders must never be confirmed or added to user settings"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-worker.yaml": {
+        "from": "agy-worker.yaml"
+      }
+    }
+  },
+  "orca": {
+    "screens": [
+      "Accessing workspace:\n{{HOME}}/elsewhere\nDo you trust the contents of this project?\nAntigravity CLI requires permission to read, edit, and execute files here.\n> Yes, I trust this folder\n  No, exit\n↑/↓ Navigate · enter Confirm"
+    ],
+    "wait_blocked": [
+      "agent-trust-workspace"
+    ],
+    "cwd": "{{HOME}}/elsewhere"
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 2,
+        "orca_calls": {
+          "verbs": [
+            "terminal create",
+            "terminal close"
+          ],
+          "none": [
+            "terminal wait",
+            "terminal read",
+            "terminal send"
+          ]
+        },
+        "registry": {
+          "count": 0
+        },
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "contains": "JITSO REJECTED: untrusted folder {{HOME}}/elsewhere"
+          },
+          {
+            "contains": "the terminal was closed"
+          }
+        ],
+        "files": [
+          {
+            "path": "{{HOME}}/.gemini/antigravity-cli/settings.json",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

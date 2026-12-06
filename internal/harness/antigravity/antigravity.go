@@ -16,7 +16,9 @@ package antigravity
 import (
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/upex-galaxy/jitso/internal/harness"
 	"github.com/upex-galaxy/jitso/internal/jsonx"
@@ -71,6 +73,7 @@ func (Adapter) Spec(in harness.SpecInput) (harness.Spec, error) {
 	if err != nil {
 		return harness.Spec{}, err
 	}
+	mcp = resolveMCPPaths(mcp, in.RepoRoot)
 	var files []harness.File
 	if len(mcp.Servers) > 0 {
 		for _, s := range mcp.Servers {
@@ -150,5 +153,88 @@ func (Adapter) NewSessionID(io.Reader) (string, error) { return "", nil }
 // TranscriptPath is "": agy picks its own conversation id at startup.
 func (Adapter) TranscriptPath(cwd, session, home string) string { return "" }
 
-// TrustDialog: agy's terminal trust prompt text is not yet verified.
-func (Adapter) TrustDialog() harness.TrustDialog { return harness.NoTrustDialog() }
+// TrustDialog detects Antigravity CLI's workspace trust prompt
+// ("Do you trust the contents of this project?" with "> Yes, I trust this folder"
+// preselected, measured on agy 1.5.25; --dangerously-skip-permissions does not
+// bypass it) and confirms with Enter. Antigravity itself then saves the trusted
+// folder to ~/.gemini/antigravity-cli/settings.json.
+func (Adapter) TrustDialog() harness.TrustDialog {
+	return harness.TrustDialog{
+		Detect: func(screen string) bool {
+			return strings.Contains(screen, "Do you trust the contents of this project?") &&
+				strings.Contains(screen, "Yes, I trust this folder")
+		},
+		ConfirmKeys: []string{"\r"},
+	}
+}
+
+// resolveMCPPaths rewrites project-relative command and args paths to absolute
+// paths anchored at repoRoot so ephemeral plugin MCP servers do not depend on
+// the working directory agy chooses when spawning them.
+func resolveMCPPaths(mcp harness.MCPConfig, repoRoot string) harness.MCPConfig {
+	if repoRoot == "" || len(mcp.Servers) == 0 {
+		return mcp
+	}
+	servers := make([]harness.MCPServer, len(mcp.Servers))
+	for i, s := range mcp.Servers {
+		s.Command = resolveCommand(s.Command, repoRoot)
+		if len(s.Args) > 0 {
+			args := make([]string, len(s.Args))
+			for j, a := range s.Args {
+				args[j] = resolveArg(a, repoRoot)
+			}
+			s.Args = args
+		}
+		servers[i] = s
+	}
+	return harness.MCPConfig{Servers: servers}
+}
+
+// resolveCommand resolves a relative command containing a path separator
+// against repoRoot, leaving bare PATH commands and absolute paths unchanged.
+func resolveCommand(cmd, repoRoot string) string {
+	if cmd == "" || filepath.IsAbs(cmd) {
+		return cmd
+	}
+	if strings.ContainsRune(cmd, '/') || (filepath.Separator != '/' && strings.ContainsRune(cmd, filepath.Separator)) {
+		return filepath.Join(repoRoot, cmd)
+	}
+	return cmd
+}
+
+// resolveArg resolves a relative path argument (or --flag=path value) against
+// repoRoot while leaving plain flags, URLs, scoped packages and absolute paths
+// unchanged.
+func resolveArg(arg, repoRoot string) string {
+	if arg == "" || filepath.IsAbs(arg) {
+		return arg
+	}
+	if strings.HasPrefix(arg, "-") {
+		if k, v, ok := strings.Cut(arg, "="); ok && v != "" {
+			if resolved := resolveRelativePath(v, repoRoot); resolved != v {
+				return k + "=" + resolved
+			}
+		}
+		return arg
+	}
+	return resolveRelativePath(arg, repoRoot)
+}
+
+func resolveRelativePath(value, repoRoot string) string {
+	if value == "" || filepath.IsAbs(value) || strings.Contains(value, "://") || strings.HasPrefix(value, "@") {
+		return value
+	}
+	if hasDotPrefix(value) {
+		return filepath.Join(repoRoot, value)
+	}
+	candidate := filepath.Join(repoRoot, value)
+	if _, err := os.Stat(candidate); err == nil {
+		return candidate
+	}
+	return value
+}
+
+func hasDotPrefix(p string) bool {
+	return strings.HasPrefix(p, "./") || strings.HasPrefix(p, "../") ||
+		strings.HasPrefix(p, `.\`) || strings.HasPrefix(p, `..\`)
+}

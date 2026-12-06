@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "probe": {
+      "command": "python3",
+      "args": [
+        "probe_mcp.py",
+        "--config=./data/cfg.json",
+        "--flag=probe_mcp.py",
+        "--transport",
+        "stdio",
+        "@scope/pkg",
+        "https://example.invalid/mcp"
+      ],
+      "env": {
+        "SECRET_TOKEN": "must-not-travel"
+      }
+    },
+    "localbin": {
+      "command": "./scripts/mcp-server.sh",
+      "args": [
+        "./probe_mcp.py",
+        "/abs/keep.json"
+      ]
+    }
+  }
+}

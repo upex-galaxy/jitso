@@ -1,0 +1,105 @@
+{
+  "id": "launch/trust/antigravity-trust-dialog-is-handled",
+  "title": "when agy shows its workspace trust dialog in a trusted worktree (blocked wait agent-trust-workspace), JITSO confirms with Enter, waits again, and succeeds with trust_dialog handled",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "intended: measured on agy 1.5.25 where --dangerously-skip-permissions does not skip the workspace trust prompt and Yes, I trust this folder is selected first"
+  ],
+  "intent": "Antigravity CLI prompts with 'Do you trust the contents of this project?' and preselects '> Yes, I trust this folder'. In a trusted repo worktree, JITSO sends Enter (\\r), waits again for tui-idle, and records trust_dialog: handled without editing ~/.gemini/antigravity-cli/settings.json.",
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-worker.yaml": {
+        "from": "agy-worker.yaml"
+      }
+    }
+  },
+  "orca": {
+    "screens": [
+      "Accessing workspace:\n{{PROJECT}}\nDo you trust the contents of this project?\nAntigravity CLI requires permission to read, edit, and execute files here.\n> Yes, I trust this folder\n  No, exit\n↑/↓ Navigate · enter Confirm",
+      "❯ \n Gemini 4 Neon · medium"
+    ],
+    "wait_blocked": [
+      "agent-trust-workspace"
+    ]
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})",
+          "group": 1
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "orca_calls": {
+          "verbs": [
+            "terminal create",
+            "terminal wait",
+            "terminal read",
+            "terminal send",
+            "terminal read",
+            "terminal wait"
+          ],
+          "calls": [
+            {
+              "at": 3,
+              "argv": [
+                "terminal",
+                "send",
+                "--terminal",
+                "term_fake",
+                "--text",
+                "\r"
+              ]
+            }
+          ]
+        },
+        "registry": {
+          "count": 1,
+          "events": [
+            {
+              "at": 0,
+              "event": "launch",
+              "fields": {
+                "harness": "antigravity",
+                "trust_dialog": "handled"
+              }
+            }
+          ]
+        },
+        "files": [
+          {
+            "path": "{{HOME}}/.gemini/antigravity-cli/settings.json",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

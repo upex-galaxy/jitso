@@ -1,0 +1,114 @@
+{
+  "id": "argv/antigravity-mcp-paths",
+  "title": "antigravity ephemeral plugin mcp_config.json resolves project-relative command and args paths to absolute paths while leaving bare commands, flags, URLs and scoped packages unchanged",
+  "source": [
+    "intended: measured on agy 1.5.25 that relative MCP args can fail depending on the cwd agy spawns plugin servers in; resolve against the target repository root"
+  ],
+  "intent": "When .mcp.json names relative paths for a project MCP server's command (with a path separator) or args (./ or ../ prefixes, or an existing file in the repo root, including --flag=path), the ephemeral Antigravity plugin writes absolute paths under .jitso/launches/<id>/agy/.agents/plugins/j/mcp_config.json while leaving bare PATH commands, plain flags, URLs, scoped packages and already-absolute paths untouched and dropping env.",
+  "tags": [
+    "posix"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      ".mcp.json": {
+        "from": "mcp.json"
+      },
+      "probe_mcp.py": {
+        "from": "probe_mcp.py"
+      },
+      "scripts/mcp-server.sh": {
+        "from": "scripts/mcp-server.sh"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-mcp.yaml": {
+        "from": "agy-mcp.yaml"
+      }
+    }
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-mcp",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "capture": {
+        "LAUNCH_ID": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "stderr": [
+          {
+            "empty": true
+          }
+        ],
+        "files": [
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins/j/plugin.json",
+            "json": [
+              {
+                "path": "name",
+                "equals": "j"
+              }
+            ]
+          },
+          {
+            "path": ".jitso/launches/{{LAUNCH_ID}}/agy/.agents/plugins/j/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.probe.command",
+                "equals": "python3"
+              },
+              {
+                "path": "mcpServers.probe.args",
+                "equals": [
+                  "{{PROJECT}}/probe_mcp.py",
+                  "--config={{PROJECT}}/data/cfg.json",
+                  "--flag={{PROJECT}}/probe_mcp.py",
+                  "--transport",
+                  "stdio",
+                  "@scope/pkg",
+                  "https://example.invalid/mcp"
+                ]
+              },
+              {
+                "path": "mcpServers.localbin.command",
+                "equals": "{{PROJECT}}/scripts/mcp-server.sh"
+              },
+              {
+                "path": "mcpServers.localbin.args",
+                "equals": [
+                  "{{PROJECT}}/probe_mcp.py",
+                  "/abs/keep.json"
+                ]
+              }
+            ],
+            "not_contains": [
+              "SECRET_TOKEN",
+              "must-not-travel"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
