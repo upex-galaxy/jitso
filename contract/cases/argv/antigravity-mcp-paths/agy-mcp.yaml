@@ -1,0 +1,16 @@
+id: agy-mcp
+version: 1
+status: approved
+role: operator
+type: explorer
+work_kind: repo-exploration
+description: Antigravity worker with relative MCP paths.
+harness: antigravity
+model: gemini-4-neon-medium
+effort: medium
+mode_default: direct
+route_scope: [none]
+requires: []
+agents_md: full
+skills_first: []
+mcp: [probe, localbin]

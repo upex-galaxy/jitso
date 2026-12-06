@@ -60,6 +60,7 @@ func writeFolder(p prepared, d Deps, dir string) (folder, error) {
 		Effort:        p.profile.Effort,
 		SessionID:     f.sessionID,
 		MCPConfigPath: filepath.Join(dir, FileMCP),
+		RepoRoot:      d.target().Primary,
 		MCPNames:      withoutCloud(p.mcp),
 		RepoServers:   servers,
 		UserServers:   p.userServers,

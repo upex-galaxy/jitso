@@ -1,6 +1,8 @@
 package antigravity
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -80,5 +82,101 @@ func TestSpecFleetWithPackageAndCrossRepo(t *testing.T) {
 	}
 	if len(spec.Files) != 0 {
 		t.Errorf("Files = %d, want 0", len(spec.Files))
+	}
+}
+
+func TestSpecResolvesRelativeMCPPaths(t *testing.T) {
+	root := t.TempDir()
+	script := filepath.Join(root, "probe_mcp.py")
+	if err := os.WriteFile(script, []byte("# probe\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	spec, err := (Adapter{}).Spec(harness.SpecInput{
+		Model:     "gemini-4-neon-medium",
+		Effort:    "medium",
+		LaunchDir: filepath.Join(root, ".jitso", "launches", "L1"),
+		RepoRoot:  root,
+		MCPNames:  []string{"probe", "localbin"},
+		RepoServers: map[string]any{
+			"probe": map[string]any{
+				"command": "python3",
+				"args": []any{
+					"probe_mcp.py",
+					"--config=./data/cfg.json",
+					"--file=probe_mcp.py",
+					"--transport",
+					"stdio",
+					"@scope/pkg",
+					"https://example.invalid/mcp",
+				},
+			},
+			"localbin": map[string]any{
+				"command": "./scripts/mcp.sh",
+				"args":    []any{"./probe_mcp.py", "../shared/tool.py", "/abs/file.json"},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Spec: %v", err)
+	}
+	var parsed struct {
+		MCPServers map[string]struct {
+			Command string   `json:"command"`
+			Args    []string `json:"args"`
+		} `json:"mcpServers"`
+	}
+	if err := json.Unmarshal(spec.Files[1].Data, &parsed); err != nil {
+		t.Fatalf("unmarshal mcp_config.json: %v", err)
+	}
+	probe := parsed.MCPServers["probe"]
+	if probe.Command != "python3" {
+		t.Errorf("probe.command = %q, want python3", probe.Command)
+	}
+	wantProbeArgs := []string{
+		filepath.Join(root, "probe_mcp.py"),
+		"--config=" + filepath.Join(root, "data", "cfg.json"),
+		"--file=" + filepath.Join(root, "probe_mcp.py"),
+		"--transport",
+		"stdio",
+		"@scope/pkg",
+		"https://example.invalid/mcp",
+	}
+	if !reflect.DeepEqual(probe.Args, wantProbeArgs) {
+		t.Errorf("probe.args = %q, want %q", probe.Args, wantProbeArgs)
+	}
+	localbin := parsed.MCPServers["localbin"]
+	wantCmd := filepath.Join(root, "scripts", "mcp.sh")
+	if localbin.Command != wantCmd {
+		t.Errorf("localbin.command = %q, want %q", localbin.Command, wantCmd)
+	}
+	wantLocalArgs := []string{
+		filepath.Join(root, "probe_mcp.py"),
+		filepath.Join(root, "..", "shared", "tool.py"),
+		"/abs/file.json",
+	}
+	if !reflect.DeepEqual(localbin.Args, wantLocalArgs) {
+		t.Errorf("localbin.args = %q, want %q", localbin.Args, wantLocalArgs)
+	}
+}
+
+func TestTrustDialog(t *testing.T) {
+	d := (Adapter{}).TrustDialog()
+	screen := "Accessing workspace:\n/repo\nDo you trust the contents of this project?\nAntigravity CLI requires permission to read, edit, and execute files here.\n> Yes, I trust this folder\n  No, exit\n↑/↓ Navigate · enter Confirm"
+	if !d.Detect(screen) {
+		t.Errorf("Detect(agy trust screen) = false, want true")
+	}
+	for _, non := range []string{
+		"",
+		"❯ \n Gemini 4 Neon · medium",
+		"Do you trust the contents of this project?",
+		"> Yes, I trust this folder",
+		"Trust this folder?\n1. Trust and continue",
+	} {
+		if d.Detect(non) {
+			t.Errorf("Detect(%q) = true, want false", non)
+		}
+	}
+	if !reflect.DeepEqual(d.ConfirmKeys, []string{"\r"}) {
+		t.Errorf("ConfirmKeys = %q, want %q", d.ConfirmKeys, []string{"\r"})
 	}
 }
