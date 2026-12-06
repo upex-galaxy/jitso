@@ -1,6 +1,6 @@
 // Package dispatchprefs manages global and per-project agent dispatch
 // preferences: preferred harness, model and optional effort per task tier,
-// validated against the harnesses and models JITSO knows, and synced to a
+// with strict schema/harness validation, soft model warnings, and sync to a
 // compact markdown summary (~120 tokens) imported by global instruction files.
 package dispatchprefs
 
@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -119,43 +120,59 @@ var (
 	antigravityPrefixes = []string{"gemini-", "claude-", "gpt-"}
 )
 
-// ValidateModel checks that model is a valid, known model identifier for
-// harness. extraModels carries any additional models known to the project or
-// user configuration (for example from jitso/jitso.yaml models or
-// ~/.jitso/jitso.yaml prices).
-func ValidateModel(harness, model string, extraModels []string) error {
+// ValidateModel checks that harness is known and model is syntactically valid
+// (non-empty, without spaces or control characters). If the model is not in
+// JITSO's built-in heuristic or extraModels, ValidateModel accepts it (nil err)
+// and returns a non-empty warning describing how to list real models for that
+// harness.
+func ValidateModel(harness, model string, extraModels []string) (string, error) {
 	if err := ValidateHarness(harness); err != nil {
-		return err
+		return "", err
 	}
 	if !isSafeToken(model) {
-		return fmt.Errorf("model %q must be a non-empty identifier without spaces or control characters", model)
+		return "", fmt.Errorf("model %q must be a non-empty identifier without spaces or control characters", model)
 	}
 	if slices.Contains(extraModels, model) {
-		return nil
+		return "", nil
 	}
 	switch harness {
 	case "claude":
 		if slices.Contains(claudeAliases, model) || hasAnyPrefix(model, claudePrefixes) {
-			return nil
+			return "", nil
 		}
-		return fmt.Errorf("unknown model %q for harness %q (expected claude-opus-*, claude-sonnet-*, claude-haiku-*, opus, sonnet, haiku, or a configured model)", model, harness)
 	case "codex":
 		if hasAnyPrefix(model, codexPrefixes) {
-			return nil
+			return "", nil
 		}
-		return fmt.Errorf("unknown model %q for harness %q (expected gpt-5*, gpt-4*, o1*, o3*, o4*, codex-*, or a configured model)", model, harness)
 	case "antigravity":
 		if hasAnyPrefix(model, antigravityPrefixes) {
-			return nil
+			return "", nil
 		}
-		return fmt.Errorf("unknown model %q for harness %q (expected gemini-*, claude-*, gpt-*, or a configured model)", model, harness)
 	case "opencode", "pi":
 		if isProviderModel(model) || hasAnyPrefix(model, claudePrefixes) || hasAnyPrefix(model, codexPrefixes) || hasAnyPrefix(model, antigravityPrefixes) {
-			return nil
+			return "", nil
 		}
-		return fmt.Errorf("unknown model %q for harness %q (expected <provider>/<model> or a known claude/gpt/gemini model)", model, harness)
+	default:
+		return "", fmt.Errorf("unknown harness %q", harness)
 	}
-	return fmt.Errorf("unknown harness %q", harness)
+	return fmt.Sprintf("model %q is not recognized for harness %q (accepted anyway; %s)", model, harness, modelListHint(harness)), nil
+}
+
+func modelListHint(harness string) string {
+	switch harness {
+	case "antigravity":
+		return `run "agy models" to list available models`
+	case "codex":
+		return `run "codex debug models" to list available models`
+	case "opencode":
+		return `run "opencode models" to list available models`
+	case "pi":
+		return `check available models in "pi"`
+	case "claude":
+		return "Claude accepts aliases and full model IDs"
+	default:
+		return "verify the model id with your harness"
+	}
 }
 
 func hasAnyPrefix(s string, prefixes []string) bool {
@@ -180,66 +197,72 @@ func isSafeToken(s string) bool {
 	if s == "" {
 		return false
 	}
-	for i := 0; i < len(s); i++ {
-		b := s[i]
-		if b <= 0x20 || b == 0x7f {
+	for _, r := range s {
+		if unicode.IsSpace(r) || unicode.IsControl(r) {
 			return false
 		}
 	}
 	return true
 }
 
-// ValidateEntry validates one tier's entry against known harnesses, models and
-// efforts.
-func ValidateEntry(tier string, e Entry, extraModels []string) error {
+// ValidateEntry validates one tier's entry: tier, harness, effort and model
+// syntax are validated strictly, while unrecognized models return a soft
+// warning and a nil error.
+func ValidateEntry(tier string, e Entry, extraModels []string) (string, error) {
 	if err := ValidateTier(tier); err != nil {
-		return err
+		return "", err
 	}
 	if e.Harness == "" {
-		return fmt.Errorf("tiers.%s.harness is required", tier)
+		return "", fmt.Errorf("tiers.%s.harness is required", tier)
 	}
 	if err := ValidateHarness(e.Harness); err != nil {
-		return fmt.Errorf("tiers.%s: %w", tier, err)
+		return "", fmt.Errorf("tiers.%s: %w", tier, err)
 	}
 	if e.Model == "" {
-		return fmt.Errorf("tiers.%s.model is required", tier)
+		return "", fmt.Errorf("tiers.%s.model is required", tier)
 	}
-	if err := ValidateModel(e.Harness, e.Model, extraModels); err != nil {
-		return fmt.Errorf("tiers.%s: %w", tier, err)
+	warn, err := ValidateModel(e.Harness, e.Model, extraModels)
+	if err != nil {
+		return "", fmt.Errorf("tiers.%s: %w", tier, err)
 	}
 	if err := ValidateEffort(e.Effort); err != nil {
-		return fmt.Errorf("tiers.%s: %w", tier, err)
+		return "", fmt.Errorf("tiers.%s: %w", tier, err)
 	}
-	return nil
+	if warn != "" {
+		return fmt.Sprintf("tiers.%s: %s", tier, warn), nil
+	}
+	return "", nil
 }
 
 // Parse decodes and validates a dispatch-preferences.yaml document.
-func Parse(data []byte, extraModels []string) (File, error) {
+// Schema, tiers, harnesses, efforts and model syntax are checked strictly;
+// unrecognized models are accepted and returned as soft warnings.
+func Parse(data []byte, extraModels []string) (File, []string, error) {
 	if len(bytes.TrimSpace(data)) == 0 {
-		return File{}, errors.New("dispatch-preferences.yaml is empty")
+		return File{}, nil, errors.New("dispatch-preferences.yaml is empty")
 	}
 	var root yaml.Node
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	if err := dec.Decode(&root); err != nil {
-		return File{}, fmt.Errorf("invalid YAML: %w", err)
+		return File{}, nil, fmt.Errorf("invalid YAML: %w", err)
 	}
 	var extra yaml.Node
 	if err := dec.Decode(&extra); err != io.EOF {
-		return File{}, errors.New("dispatch-preferences.yaml must contain a single YAML document")
+		return File{}, nil, errors.New("dispatch-preferences.yaml must contain a single YAML document")
 	}
 	if root.Kind != yaml.DocumentNode || len(root.Content) != 1 || root.Content[0].Kind != yaml.MappingNode {
-		return File{}, errors.New("dispatch-preferences.yaml must be a YAML mapping")
+		return File{}, nil, errors.New("dispatch-preferences.yaml must be a YAML mapping")
 	}
 	doc := root.Content[0]
 	seenTop := map[string]bool{}
 	for i := 0; i+1 < len(doc.Content); i += 2 {
 		k := doc.Content[i].Value
 		if seenTop[k] {
-			return File{}, fmt.Errorf("duplicate top-level key %q", k)
+			return File{}, nil, fmt.Errorf("duplicate top-level key %q", k)
 		}
 		seenTop[k] = true
 		if k != "version" && k != "tiers" {
-			return File{}, fmt.Errorf("unknown top-level key %q (allowed: version, tiers)", k)
+			return File{}, nil, fmt.Errorf("unknown top-level key %q (allowed: version, tiers)", k)
 		}
 		if k == "tiers" && doc.Content[i+1].Kind == yaml.MappingNode {
 			seenTier := map[string]bool{}
@@ -247,7 +270,7 @@ func Parse(data []byte, extraModels []string) (File, error) {
 			for j := 0; j+1 < len(tNode.Content); j += 2 {
 				tk := tNode.Content[j].Value
 				if seenTier[tk] {
-					return File{}, fmt.Errorf("duplicate tier %q", tk)
+					return File{}, nil, fmt.Errorf("duplicate tier %q", tk)
 				}
 				seenTier[tk] = true
 			}
@@ -258,24 +281,35 @@ func Parse(data []byte, extraModels []string) (File, error) {
 	decStrict := yaml.NewDecoder(bytes.NewReader(data))
 	decStrict.KnownFields(true)
 	if err := decStrict.Decode(&f); err != nil {
-		return File{}, fmt.Errorf("invalid schema: %w", err)
+		return File{}, nil, fmt.Errorf("invalid schema: %w", err)
 	}
 	if f.Version != 0 && f.Version != SchemaVersion {
-		return File{}, fmt.Errorf("unsupported version %d (expected %d)", f.Version, SchemaVersion)
+		return File{}, nil, fmt.Errorf("unsupported version %d (expected %d)", f.Version, SchemaVersion)
 	}
 	if f.Version == 0 {
 		f.Version = SchemaVersion
 	}
 	if len(f.Tiers) == 0 {
-		return File{}, errors.New("tiers must define at least one tier")
+		return File{}, nil, errors.New("tiers must define at least one tier")
 	}
 
-	for tier, entry := range f.Tiers {
-		if err := ValidateEntry(tier, entry, extraModels); err != nil {
-			return File{}, err
+	tiers := make([]string, 0, len(f.Tiers))
+	for tier := range f.Tiers {
+		tiers = append(tiers, tier)
+	}
+	slices.Sort(tiers)
+
+	var warnings []string
+	for _, tier := range tiers {
+		warn, err := ValidateEntry(tier, f.Tiers[tier], extraModels)
+		if err != nil {
+			return File{}, nil, err
+		}
+		if warn != "" {
+			warnings = append(warnings, warn)
 		}
 	}
-	return f, nil
+	return f, warnings, nil
 }
 
 // Marshal encodes f as deterministic YAML with tiers in canonical order.

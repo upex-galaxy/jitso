@@ -68,9 +68,127 @@
       ],
       "cwd": "{{HOME}}",
       "expect": {
+        "exit": 0,
+        "stdout": [
+          "conductor -> antigravity / unknown-model-xyz"
+        ],
+        "stderr": [
+          "jitso: warning:",
+          "unknown-model-xyz",
+          "antigravity",
+          "agy models"
+        ],
+        "files": [
+          {
+            "path": "{{HOME}}/.jitso/dispatch-preferences.yaml",
+            "exists": true,
+            "contains": [
+              "model: unknown-model-xyz"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "set",
+        "worker",
+        "--harness",
+        "codex",
+        "--model",
+        "gpt-6-luna"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "worker -> codex / gpt-6-luna"
+        ],
+        "stderr": [
+          "jitso: warning:",
+          "gpt-6-luna",
+          "codex",
+          "codex debug models"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "set",
+        "reviewer",
+        "--harness",
+        "claude",
+        "--model",
+        "fable"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "reviewer -> claude / fable"
+        ],
+        "stderr": [
+          "jitso: warning:",
+          "fable",
+          "claude"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "set",
+        "conductor",
+        "--harness",
+        "antigravity",
+        "--model",
+        "bad model with space"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
         "exit": 2,
         "stderr": [
-          "unknown model"
+          "without spaces or control characters"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "set",
+        "conductor",
+        "--harness",
+        "unknown-harness",
+        "--model",
+        "gemini-2.5-pro"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          "unknown harness"
+        ]
+      }
+    },
+    {
+      "run": [
+        "dispatch-prefs",
+        "set",
+        "conductor",
+        "--harness",
+        "antigravity",
+        "--model",
+        "gemini-2.5-pro",
+        "--effort",
+        "high"
+      ],
+      "cwd": "{{HOME}}",
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          "conductor -> antigravity / gemini-2.5-pro (effort: high)"
         ]
       }
     },

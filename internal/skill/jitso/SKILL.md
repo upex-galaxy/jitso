@@ -58,7 +58,7 @@ Prefer `jitso launch` so workers get a build card and a registry entry (`--mode 
 `jitso dispatch-prefs` stores preferred `harness`, `model` and optional `effort` per task tier (`conductor`, `operator`, `worker`, `subagent`, `reviewer`) in `~/.jitso/dispatch-preferences.yaml` (global) and optional `jitso/dispatch-preferences.yaml` (project). Precedence is always explicit user request > project > global.
 
 - `jitso dispatch-prefs show [--json]` inspects effective preferences.
-- `jitso dispatch-prefs set <tier> --harness <h> --model <m> [--effort <e>]` updates one tier in one command, validating harness and model.
+- `jitso dispatch-prefs set <tier> --harness <h> --model <m> [--effort <e>]` updates one tier in one command; harness, schema and syntax are validated strictly, while unrecognized models are accepted with a stderr warning.
 - `jitso dispatch-prefs sync` writes `~/.agents/DISPATCH-PREFERENCES.md` and appends `@DISPATCH-PREFERENCES.md` to existing global instruction files (preview + confirmation, `--yes` to skip prompt, `--remove` to undo).
 
 ## Tiers
