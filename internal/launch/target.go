@@ -52,15 +52,25 @@ func ResolveTarget(a Args, home project.Root) (Target, error) {
 		}
 		repo = r
 	default:
-		// Only the path: form names a target; an id: selector only names a
-		// worktree of one.
+		// Only the path: form names another repository; both path: and id:
+		// selectors set Checkout when they name a worktree of home.
 		selector := deref(a.Worktree)
 		path, ok := trust.SelectorPath(selector)
-		if !ok || !strings.HasPrefix(selector, "path:") || !filepath.IsAbs(path) {
+		if !ok || !filepath.IsAbs(path) {
 			return Target{Root: home}, nil
 		}
 		r, err := project.Resolve(path)
-		if err != nil || project.SameDir(r.Primary, home.Primary) {
+		if err != nil {
+			return Target{Root: home}, nil
+		}
+		if project.SameDir(r.Primary, home.Primary) {
+			t := Target{Root: home}
+			if policyOf(t, nil).Precheck(selector) == "" {
+				t.Checkout = project.Real(path)
+			}
+			return t, nil
+		}
+		if !strings.HasPrefix(selector, "path:") {
 			return Target{Root: home}, nil
 		}
 		repo = r

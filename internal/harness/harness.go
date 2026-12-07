@@ -132,6 +132,10 @@ type Support struct {
 	// MCP: the session can get MCP servers; false means it gets none, so a
 	// build must name none.
 	MCP bool
+	// WorkspaceMCP: the session receives project MCP servers by merging them
+	// into a project-scoped file in the target checkout (cleaned on close/reap),
+	// so the target checkout path must be known before the terminal starts.
+	WorkspaceMCP bool
 	// UserMCP: a user:<name> server can travel.
 	UserMCP bool
 	// CloudMCP: a cloud:<name> claude.ai connector can be loaded
@@ -179,9 +183,12 @@ type SpecInput struct {
 	// MCPConfigPath is the strict MCP file written for this launch.
 	MCPConfigPath string
 	// RepoRoot is the primary checkout of the target repository, where .mcp.json
-	// lives. Adapters that launch MCP servers from an isolated folder (such as
-	// Antigravity's ephemeral plugin) use it to resolve relative MCP paths.
+	// lives. Adapters that anchor relative MCP paths resolve them against it.
 	RepoRoot string
+	// Checkout is the target checkout directory where the session runs.
+	// Adapters that merge workspace MCP files write into Checkout and set
+	// Spec.Cwd so the harness starts in that directory.
+	Checkout string
 	// MCPNames are the servers the session gets, in order.
 	MCPNames []string
 	// RepoServers is the mcpServers table of the repo's .mcp.json, as decoded JSON.
@@ -241,13 +248,29 @@ type Subagent struct {
 type Spec struct {
 	// Argv is the full command, program first, as a list: never shell text.
 	Argv []string
+	// Cwd is the working directory run.sh changes into before execing Argv,
+	// "" to inherit the terminal's working directory.
+	Cwd string
 	// Env are variables run.sh exports before it execs Argv, in order.
 	Env []EnvVar
 	// MCPConfig is the strict MCP file contents.
 	MCPConfig MCPConfig
+	// WorkspaceMCP, when non-nil, is merged into the target checkout's
+	// project-scoped MCP file before the session starts and cleaned up on
+	// rollback, close or reap.
+	WorkspaceMCP *WorkspaceMCP
 	// Files are extra files the launch writes under its folder before the
 	// session starts (a harness config, a guard plugin), in order.
 	Files []File
+}
+
+// WorkspaceMCP describes project-scoped MCP entries merged into
+// <checkout>/<RelPath> for the lifetime of a launch.
+type WorkspaceMCP struct {
+	// RelPath is the file path relative to the target checkout, with / separators.
+	RelPath string
+	// Servers are the entries to merge under mcpServers.
+	Servers MCPConfig
 }
 
 // File is one extra file of a launch folder.

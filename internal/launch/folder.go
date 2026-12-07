@@ -13,6 +13,7 @@ import (
 	"github.com/upex-galaxy/jitso/internal/project"
 	"github.com/upex-galaxy/jitso/internal/shell"
 	"github.com/upex-galaxy/jitso/internal/trust"
+	"github.com/upex-galaxy/jitso/internal/workspacemcp"
 )
 
 // RepoMCPFile is the project's own MCP server table. Only command and args of
@@ -24,11 +25,12 @@ var errNoServerTable = errors.New(RepoMCPFile + " is null, not an object with mc
 
 // folder is what writeFolder wrote and what the terminal is started with.
 type folder struct {
-	brief     string
-	sessionID string
-	argv      []string
-	title     string
-	command   string
+	brief           string
+	sessionID       string
+	argv            []string
+	title           string
+	command         string
+	workspaceMCPDir string
 }
 
 // writeFolder writes brief.md, mcp.json, card.txt and run.sh into dir, in
@@ -61,6 +63,7 @@ func writeFolder(p prepared, d Deps, dir string) (folder, error) {
 		SessionID:     f.sessionID,
 		MCPConfigPath: filepath.Join(dir, FileMCP),
 		RepoRoot:      d.target().Primary,
+		Checkout:      d.target().Checkout,
 		MCPNames:      withoutCloud(p.mcp),
 		RepoServers:   servers,
 		UserServers:   p.userServers,
@@ -106,7 +109,7 @@ func writeFolder(p prepared, d Deps, dir string) (folder, error) {
 	}
 	// The session finds its own row of `jitso fleet` by this id.
 	env = append(env, harness.EnvVar{Name: LaunchIDEnv, Value: p.id})
-	script, err := shell.RunScript(env, spec.Argv)
+	script, err := shell.RunScriptIn(spec.Cwd, env, spec.Argv)
 	if err != nil {
 		return folder{}, err
 	}
@@ -145,6 +148,12 @@ func writeFolder(p prepared, d Deps, dir string) (folder, error) {
 	}
 	if err := os.Chmod(runSh, 0o755); err != nil {
 		return folder{}, err
+	}
+	if spec.WorkspaceMCP != nil {
+		if err := workspacemcp.Install(d.target().Checkout, spec.WorkspaceMCP.RelPath, dir, spec.WorkspaceMCP.Servers); err != nil {
+			return folder{}, err
+		}
+		f.workspaceMCPDir = d.target().Checkout
 	}
 
 	if f.command, err = shell.CommandFor(runSh); err != nil {

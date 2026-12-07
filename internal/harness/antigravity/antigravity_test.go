@@ -16,6 +16,7 @@ func TestSpecDirectWithMCPAndGuard(t *testing.T) {
 		Model:         "gemini-4-neon-medium",
 		Effort:        "medium",
 		LaunchDir:     "/l",
+		Checkout:      "/repo",
 		MCPNames:      []string{"dbhub"},
 		RepoServers:   map[string]any{"dbhub": map[string]any{"command": "dbhub", "args": []any{"--stdio"}, "env": map[string]any{"SECRET": "nope"}}},
 		GuardCommand:  "jitso hook guard",
@@ -35,14 +36,24 @@ func TestSpecDirectWithMCPAndGuard(t *testing.T) {
 	if !reflect.DeepEqual(spec.Argv, wantArgv) {
 		t.Errorf("Argv = %q, want %q", spec.Argv, wantArgv)
 	}
-	if len(spec.Files) != 3 {
-		t.Fatalf("Files len = %d, want 3 (plugin.json, mcp_config.json, hooks.json)", len(spec.Files))
+	if spec.Cwd != "/repo" {
+		t.Errorf("Cwd = %q, want /repo", spec.Cwd)
 	}
-	if spec.Files[0].Name != PluginManifestFile || spec.Files[1].Name != PluginMCPFile || spec.Files[2].Name != HooksFile {
-		t.Errorf("File names = %q, %q, %q", spec.Files[0].Name, spec.Files[1].Name, spec.Files[2].Name)
+	if len(spec.Files) != 1 || spec.Files[0].Name != HooksFile {
+		t.Fatalf("Files = %+v, want only %q", spec.Files, HooksFile)
 	}
-	if strings.Contains(string(spec.Files[1].Data), "SECRET") || strings.Contains(string(spec.Files[1].Data), "nope") {
-		t.Errorf("mcp_config.json leaked env: %s", spec.Files[1].Data)
+	if spec.WorkspaceMCP == nil || spec.WorkspaceMCP.RelPath != WorkspaceMCPFile {
+		t.Fatalf("WorkspaceMCP = %+v, want RelPath %q", spec.WorkspaceMCP, WorkspaceMCPFile)
+	}
+	if len(spec.WorkspaceMCP.Servers.Servers) != 1 || spec.WorkspaceMCP.Servers.Servers[0].Name != "j_dbhub" {
+		t.Fatalf("WorkspaceMCP.Servers = %+v, want j_dbhub", spec.WorkspaceMCP.Servers.Servers)
+	}
+	raw, err := json.Marshal(spec.WorkspaceMCP.Servers)
+	if err != nil {
+		t.Fatalf("marshal WorkspaceMCP: %v", err)
+	}
+	if strings.Contains(string(raw), "SECRET") || strings.Contains(string(raw), "nope") {
+		t.Errorf("workspace mcp leaked env: %s", raw)
 	}
 }
 
@@ -119,18 +130,25 @@ func TestSpecResolvesRelativeMCPPaths(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Spec: %v", err)
 	}
+	if spec.WorkspaceMCP == nil {
+		t.Fatalf("WorkspaceMCP = nil, want non-nil")
+	}
+	raw, err := json.Marshal(spec.WorkspaceMCP.Servers)
+	if err != nil {
+		t.Fatalf("marshal WorkspaceMCP: %v", err)
+	}
 	var parsed struct {
 		MCPServers map[string]struct {
 			Command string   `json:"command"`
 			Args    []string `json:"args"`
 		} `json:"mcpServers"`
 	}
-	if err := json.Unmarshal(spec.Files[1].Data, &parsed); err != nil {
-		t.Fatalf("unmarshal mcp_config.json: %v", err)
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		t.Fatalf("unmarshal workspace mcp: %v", err)
 	}
-	probe := parsed.MCPServers["probe"]
+	probe := parsed.MCPServers["j_probe"]
 	if probe.Command != "python3" {
-		t.Errorf("probe.command = %q, want python3", probe.Command)
+		t.Errorf("j_probe.command = %q, want python3", probe.Command)
 	}
 	wantProbeArgs := []string{
 		filepath.Join(root, "probe_mcp.py"),
@@ -142,9 +160,9 @@ func TestSpecResolvesRelativeMCPPaths(t *testing.T) {
 		"https://example.invalid/mcp",
 	}
 	if !reflect.DeepEqual(probe.Args, wantProbeArgs) {
-		t.Errorf("probe.args = %q, want %q", probe.Args, wantProbeArgs)
+		t.Errorf("j_probe.args = %q, want %q", probe.Args, wantProbeArgs)
 	}
-	localbin := parsed.MCPServers["localbin"]
+	localbin := parsed.MCPServers["j_localbin"]
 	wantCmd := filepath.Join(root, "scripts", "mcp.sh")
 	if localbin.Command != wantCmd {
 		t.Errorf("localbin.command = %q, want %q", localbin.Command, wantCmd)

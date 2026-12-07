@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "j_dbhub": {
+      "command": "/existing/dbhub",
+      "args": []
+    }
+  }
+}

@@ -19,7 +19,10 @@ const DefaultScreen = "❯ \n medium · /effort\n bypass permissions on"
 type Scenario struct {
 	Handle string `json:"handle"`
 	// Cwd is the folder in `worktreeId`; nil omits `worktreeId`.
-	Cwd          *string  `json:"cwd"`
+	Cwd *string `json:"cwd"`
+	// Cwds overrides Cwd for successive `terminal create` calls; calls past the
+	// end fall back to Cwd.
+	Cwds         []string `json:"cwds"`
 	Screens      []string `json:"screens"`
 	WaitTimesOut bool     `json:"wait_times_out"`
 	// WaitBlocked is one blockedReason per successive `terminal wait`; a wait past the end is idle.
@@ -106,7 +109,7 @@ func ParseScenario(v any, project string) (Scenario, error) {
 	if err != nil {
 		return sc, err
 	}
-	if err := jsonx.Keys(obj, "orca", "handle", "cwd", "screens", "wait_times_out", "wait_blocked", "fail_on", "errors", "listed", "responses", "close_keeps_listed", "delay_ms"); err != nil {
+	if err := jsonx.Keys(obj, "orca", "handle", "cwd", "cwds", "screens", "wait_times_out", "wait_blocked", "fail_on", "errors", "listed", "responses", "close_keeps_listed", "delay_ms"); err != nil {
 		return sc, err
 	}
 	if raw, ok := obj["handle"]; ok {
@@ -123,6 +126,11 @@ func ParseScenario(v any, project string) (Scenario, error) {
 				return sc, err
 			}
 			sc.Cwd = &s
+		}
+	}
+	if raw, ok := obj["cwds"]; ok {
+		if sc.Cwds, err = jsonx.Strings(raw, "orca.cwds"); err != nil {
+			return sc, err
 		}
 	}
 	if raw, ok := obj["screens"]; ok {

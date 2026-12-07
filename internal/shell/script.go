@@ -20,6 +20,11 @@ var (
 // match ^[A-Z_][A-Z0-9_]*$, so neither ever needs escaping. The env program is
 // not used, so the argv stays exactly as the adapter built it (S2).
 func RunScript(env []harness.EnvVar, argv []string) (string, error) {
+	return RunScriptIn("", env, argv)
+}
+
+// RunScriptIn is RunScript that first changes into cwd when cwd is non-empty.
+func RunScriptIn(cwd string, env []harness.EnvVar, argv []string) (string, error) {
 	if len(argv) == 0 || !programName.MatchString(argv[0]) {
 		program := "undefined"
 		if len(argv) > 0 {
@@ -38,6 +43,13 @@ func RunScript(env []harness.EnvVar, argv []string) (string, error) {
 			return "", err
 		}
 		b.WriteString("export " + v.Name + "=" + value + "\n")
+	}
+	if cwd != "" {
+		quotedCwd, err := Quote(cwd)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString("cd " + quotedCwd + " || exit 1\n")
 	}
 	words := make([]string, len(argv))
 	for i, word := range argv {

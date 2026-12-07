@@ -76,7 +76,15 @@ func respond(sc Scenario, args []string, previous [][]string) (bool, any) {
 	switch verb {
 	case "terminal create":
 		terminal := map[string]string{"handle": sc.Handle}
-		if sc.Cwd != nil {
+		creates := 0
+		for _, c := range previous {
+			if expect.Verb(c) == "terminal create" {
+				creates++
+			}
+		}
+		if creates < len(sc.Cwds) {
+			terminal["worktreeId"] = "fake-uuid::" + sc.Cwds[creates]
+		} else if sc.Cwd != nil {
 			terminal["worktreeId"] = "fake-uuid::" + *sc.Cwd
 		}
 		return true, map[string]any{"terminal": terminal}

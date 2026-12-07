@@ -1,0 +1,98 @@
+{
+  "id": "argv/antigravity-mcp-unfulfillable",
+  "title": "antigravity refuses to overwrite an existing j_ server entry in .agents/mcp_config.json and rejects a non-path --worktree selector when MCP servers are requested",
+  "source": [
+    "intended: unfulfillable mcp: on antigravity must fail clearly without clobbering .agents/mcp_config.json"
+  ],
+  "tags": [
+    "posix"
+  ],
+  "project": {
+    "files": {
+      ".agents/mcp_config.json": {
+        "from": "collision-mcp-config.json"
+      },
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-worker.yaml": {
+        "from": "agy-worker.yaml"
+      }
+    }
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--worktree",
+        "feat"
+      ],
+      "expect": {
+        "exit": 2,
+        "stderr": [
+          {
+            "contains": "JITSO REJECTED:"
+          },
+          {
+            "contains": ".agents/mcp_config.json"
+          }
+        ],
+        "orca_calls": {
+          "verbs": []
+        }
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "expect": {
+        "exit": 3,
+        "stderr": [
+          {
+            "contains": "j_dbhub"
+          },
+          {
+            "contains": "already exists"
+          }
+        ],
+        "orca_calls": {
+          "verbs": []
+        },
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.j_dbhub.command",
+                "equals": "/existing/dbhub"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

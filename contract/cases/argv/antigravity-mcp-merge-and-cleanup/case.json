@@ -1,0 +1,170 @@
+{
+  "id": "argv/antigravity-mcp-merge-and-cleanup",
+  "title": "antigravity merges j_-prefixed MCP servers into an existing .agents/mcp_config.json without losing owner entries and cleans only its own entries on close and reap",
+  "source": [
+    "intended: measured on agy 1.5.25; project .agents/mcp_config.json may already hold owner servers and must be merged and restored cleanly"
+  ],
+  "tags": [
+    "posix"
+  ],
+  "project": {
+    "files": {
+      ".agents/mcp_config.json": {
+        "from": "existing-mcp-config.json"
+      },
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/agy-worker.yaml": {
+        "from": "agy-worker.yaml"
+      }
+    }
+  },
+  "orca": {
+    "listed": []
+  },
+  "home": {
+    "files": {
+      "bin/agy": {
+        "symlink": "{{BIN}}/claude"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "capture": {
+        "LAUNCH_1": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "json": [
+              {
+                "path": "ownerMeta",
+                "equals": "keep-me"
+              },
+              {
+                "path": "mcpServers.owner_srv.command",
+                "equals": "/usr/local/bin/owner-mcp"
+              },
+              {
+                "path": "mcpServers.j_dbhub.command",
+                "equals": "fixture-dbhub"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "close",
+        "{{LAUNCH_1}}"
+      ],
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "json": [
+              {
+                "path": "ownerMeta",
+                "equals": "keep-me"
+              },
+              {
+                "path": "mcpServers.owner_srv.command",
+                "equals": "/usr/local/bin/owner-mcp"
+              }
+            ],
+            "not_contains": [
+              "j_dbhub"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "agy-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct"
+      ],
+      "capture": {
+        "LAUNCH_2": {
+          "from": "stdout",
+          "regex": "JITSO (L\\d{8}T\\d{6}-[0-9a-f]{4})"
+        }
+      },
+      "expect": {
+        "exit": 0,
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "json": [
+              {
+                "path": "mcpServers.owner_srv.command",
+                "equals": "/usr/local/bin/owner-mcp"
+              },
+              {
+                "path": "mcpServers.j_dbhub.command",
+                "equals": "fixture-dbhub"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "reap"
+      ],
+      "expect": {
+        "exit": 0,
+        "stdout": [
+          {
+            "regex": "(?m)^jitso reap: 1 launch\\(es\\) marked ended, 0 unlogged worker\\(s\\)$"
+          }
+        ],
+        "files": [
+          {
+            "path": ".agents/mcp_config.json",
+            "json": [
+              {
+                "path": "ownerMeta",
+                "equals": "keep-me"
+              },
+              {
+                "path": "mcpServers.owner_srv.command",
+                "equals": "/usr/local/bin/owner-mcp"
+              }
+            ],
+            "not_contains": [
+              "j_dbhub"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

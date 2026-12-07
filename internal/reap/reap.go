@@ -30,6 +30,7 @@ import (
 	"github.com/upex-galaxy/jitso/internal/fail"
 	"github.com/upex-galaxy/jitso/internal/jsonx"
 	"github.com/upex-galaxy/jitso/internal/registry"
+	"github.com/upex-galaxy/jitso/internal/workspacemcp"
 )
 
 // Usage is the reason of every rejection of the arguments.
@@ -51,9 +52,12 @@ type Orca interface {
 
 // Deps is what Run needs from the outside.
 type Deps struct {
-	Store registry.Store
-	Orca  Orca
-	Now   func() time.Time
+	// StateDir is the .jitso/ folder of the primary checkout, used to clean up
+	// per-launch workspace MCP entries when a launch is marked ended.
+	StateDir string
+	Store    registry.Store
+	Orca     Orca
+	Now      func() time.Time
 	// Err receives the lines for stderr (a run that could not be listed); they
 	// do not fail the reap.
 	Err func(line string)
@@ -126,6 +130,9 @@ func endGone(d Deps, live []string) (int, error) {
 		})
 		if err != nil {
 			return 0, err
+		}
+		if err := workspacemcp.Cleanup(d.StateDir, l.ID); err != nil && d.Err != nil {
+			d.Err("jitso: warning: could not clean up workspace MCP for " + l.ID + ": " + err.Error())
 		}
 		ended++
 	}

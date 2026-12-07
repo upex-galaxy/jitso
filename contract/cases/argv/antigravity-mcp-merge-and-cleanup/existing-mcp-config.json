@@ -1,0 +1,9 @@
+{
+  "ownerMeta": "keep-me",
+  "mcpServers": {
+    "owner_srv": {
+      "command": "/usr/local/bin/owner-mcp",
+      "args": ["--owner"]
+    }
+  }
+}
