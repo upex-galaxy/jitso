@@ -10,6 +10,7 @@
   "for_each": {
     "vars": [
       "harness",
+      "model",
       "text"
     ],
     "ids": [
@@ -20,14 +21,17 @@
     "rows": [
       [
         "codex",
+        "gpt-5.5",
         "harness \"codex\" cannot give a session the claude.ai connector \"cloud:Supabase\""
       ],
       [
         "opencode",
+        "claude-haiku-5-5",
         "harness \"opencode\" cannot give a session the claude.ai connector \"cloud:Supabase\""
       ],
       [
         "pi",
+        "claude-haiku-5-5",
         "harness \"pi\" cannot give a session MCP servers"
       ]
     ]
@@ -39,6 +43,9 @@
       },
       "jitso/builds/cloud-worker.yaml": {
         "from": "cloud-worker.yaml"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
       }
     }
   },
@@ -46,7 +53,7 @@
     "files": {}
   },
   "claude": {
-    "mcp_list": "Checking MCP server health...\n\nplugin:easel:easel: easel-sentinel-cmd --serve - ✓ Connected\nclaude.ai Supabase: https://mcp.supabase.com/mcp - ✓ Connected\nclaude.ai Slack: https://mcp.slack.invalid/mcp - ! Needs authentication\nclaude.ai Google Drive: https://drivemcp.invalid/mcp - ✓ Connected\ndbhub: fixture-dbhub-sentinel-cmd --token sentinel-arg - ✓ Connected\n"
+    "mcp_list": "Checking MCP server health...\n\nplugin:easel:easel: easel-sentinel-cmd --serve - \u2713 Connected\nclaude.ai Supabase: https://mcp.supabase.com/mcp - \u2713 Connected\nclaude.ai Slack: https://mcp.slack.invalid/mcp - ! Needs authentication\nclaude.ai Google Drive: https://drivemcp.invalid/mcp - \u2713 Connected\ndbhub: fixture-dbhub-sentinel-cmd --token sentinel-arg - \u2713 Connected\n"
   },
   "steps": [
     {

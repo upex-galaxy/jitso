@@ -17,7 +17,7 @@ func TestArgv(t *testing.T) {
 		want []string
 	}{
 		{"fleet, no guard, no server", harness.SpecInput{Model: "gpt-5.5", Effort: "low"}, harness.MCPConfig{},
-			[]string{"codex", "--dangerously-bypass-approvals-and-sandbox", "-m", "gpt-5.5", "-c", `model_reasoning_effort="low"`}},
+			[]string{"codex", "--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust", "-m", "gpt-5.5", "-c", `model_reasoning_effort="low"`}},
 		{"guard, exclude, servers, prompt", harness.SpecInput{Model: "gpt-5.5", Effort: "high", AgentsMD: "exclude", GuardCommand: "'/b/jitso' hook guard", InitialPrompt: "Read /b.md"}, servers,
 			[]string{"codex", "--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust",
 				"-c", `hooks.PreToolUse=[{matcher="Bash",hooks=[{type="command",command="'/b/jitso' hook guard"}]},{matcher="mcp__.*orca.*__.*",hooks=[{type="command",command="'/b/jitso' hook guard"}]}]`,

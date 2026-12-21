@@ -11,6 +11,7 @@ package launch
 import (
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/upex-galaxy/jitso/internal/brief"
@@ -33,9 +34,12 @@ type Args struct {
 	Build string
 	Brief string
 	// Mode is direct or fleet.
-	Mode     string
-	Run      *string
-	Task     *string
+	Mode string
+	Run  *string
+	Task *string
+	// Item is the --item value: the Orca item of the bot that starts the
+	// worker, forwarded to `orchestration worker-start --item` (fleet only).
+	Item     *string
 	Parent   *string
 	Worktree *string
 	// Repo is the --repo path: the launch goes into that repository.
@@ -65,7 +69,7 @@ var CloudEnvPattern = regexp.MustCompile(`^env_[A-Za-z0-9]+$`)
 // valueFlags are the flags that take the next word as their value. A word
 // that starts with -- is never a value: the flag is missing its value
 // (defect N-26).
-var valueFlags = []string{"build", "brief", "mode", "run", "task", "parent", "worktree", "repo", "name", "mcp-exclude", "field", "brief-language", "cloud-env"}
+var valueFlags = []string{"build", "brief", "mode", "run", "task", "item", "parent", "worktree", "repo", "name", "mcp-exclude", "field", "brief-language", "cloud-env"}
 
 // Parse reads the words after `launch`. It rejects an unknown word, a flag
 // without a value (none left, or the next word starts with --), a malformed --field, a missing --build or --brief, a bad
@@ -136,6 +140,7 @@ func Parse(argv []string) (Args, error) {
 	a.Run, a.Task, a.Parent, a.Worktree = optional(values, "run"), optional(values, "task"), optional(values, "parent"), optional(values, "worktree")
 	a.Repo, a.Name = optional(values, "repo"), optional(values, "name")
 	a.CloudEnv = optional(values, "cloud-env")
+	a.Item = optional(values, "item")
 	return a, nil
 }
 
@@ -166,6 +171,14 @@ func (a Args) Check() error {
 		}
 		if reason := shell.CheckLaunchField(c.name, *c.value); reason != "" {
 			return fail.Rejected(reason)
+		}
+	}
+	if a.Item != nil {
+		if n, err := strconv.Atoi(*a.Item); err != nil || n < 1 || strconv.Itoa(n) != *a.Item {
+			return fail.Rejected("--item must be a positive whole number")
+		}
+		if a.Mode != ModeFleet {
+			return fail.Rejected("--item needs --mode fleet: only a fleet launch calls orchestration worker-start")
 		}
 	}
 	if a.AllowUnpushed && !a.Cloud {

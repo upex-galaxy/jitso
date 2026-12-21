@@ -1,0 +1,99 @@
+{
+  "id": "launch/fleet/item-is-validated",
+  "title": "--item must be a positive whole number and needs fleet mode; nothing is opened",
+  "tags": [
+    "posix"
+  ],
+  "source": [
+    "cli/jitso/launch.test.ts: 'adopts the terminal with worker-start --terminal --worktree'",
+    "cli/jitso/orca.test.ts: 'createTerminal passes worktree, title and command'"
+  ],
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "launch",
+        "--build",
+        "haiku-explorer",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "{{mode}}",
+        "--run",
+        "run_1",
+        "--item",
+        "{{item}}"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: {{problem}}\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    }
+  ],
+  "orca": {
+    "responses": {
+      "orchestration worker-start": {
+        "taskId": "task_1"
+      }
+    }
+  },
+  "for_each": {
+    "vars": [
+      "mode",
+      "item",
+      "problem"
+    ],
+    "ids": [
+      "direct",
+      "zero",
+      "text",
+      "negative",
+      "leading-zero"
+    ],
+    "rows": [
+      [
+        "direct",
+        "576",
+        "--item needs --mode fleet: only a fleet launch calls orchestration worker-start"
+      ],
+      [
+        "fleet",
+        "0",
+        "--item must be a positive whole number"
+      ],
+      [
+        "fleet",
+        "abc",
+        "--item must be a positive whole number"
+      ],
+      [
+        "fleet",
+        "-3",
+        "--item must be a positive whole number"
+      ],
+      [
+        "fleet",
+        "007",
+        "--item must be a positive whole number"
+      ]
+    ]
+  }
+}

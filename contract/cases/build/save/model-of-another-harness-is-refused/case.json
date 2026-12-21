@@ -1,0 +1,43 @@
+{
+  "id": "build/save/model-of-another-harness-is-refused",
+  "title": "a draft placed by hand whose model belongs to another harness than the default one is refused at save time and nothing is saved",
+  "source": [
+    "intended: RED ALERT 2026-12-21: build save runs the same model/harness check as build draft"
+  ],
+  "project": {
+    "files": {
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      ".jitso/drafts/scout.yaml": "# Draft written by a drafts case.\nid: scout\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo for TODO comments and report them.\nmodel: gpt-6.3-astra\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\nmcp: []\nrequires: []\nbudget: { tokens: 150000, usd_list_cap: 0.30 }\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "build",
+        "save",
+        "scout"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: draft \"scout\" is invalid: model \"gpt-6.3-astra\" is an openai model but the build has no harness, which defaults to claude: add harness: codex\n"
+          }
+        ],
+        "files": [
+          {
+            "path": "jitso/builds/scout.yaml",
+            "exists": false
+          }
+        ]
+      }
+    }
+  ]
+}

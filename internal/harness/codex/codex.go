@@ -61,9 +61,12 @@ func (Adapter) Spec(in harness.SpecInput) (harness.Spec, error) {
 
 // Argv is the codex argv for in, program first.
 func Argv(in harness.SpecInput, mcp harness.MCPConfig) ([]string, error) {
-	argv := []string{"codex", "--dangerously-bypass-approvals-and-sandbox"}
+	// The hook trust is bypassed on every launch, not only when the guard
+	// travels inline: a project or user hook that is new or changed otherwise
+	// stops the session on Codex's "Hooks need review" screen, where nobody
+	// answers it. The launch already runs without approvals or a sandbox.
+	argv := []string{"codex", "--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust"}
 	if in.GuardCommand != "" {
-		argv = append(argv, "--dangerously-bypass-hook-trust")
 		for _, event := range settingsjson.CodexHookGroups(in.GuardCommand) {
 			value, err := Inline(event.Value)
 			if err != nil {

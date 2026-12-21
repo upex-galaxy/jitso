@@ -1,0 +1,121 @@
+{
+  "title": "a build whose model belongs to another harness than its own (or than the default one when it names none) is reported by build validate and rejected by launch, with a text that names the harness to write",
+  "source": [
+    "intended: RED ALERT 2026-12-21: a gpt-6.3-astra build with no harness passed validate and launch --dry-run with exit 0 and then crashed Claude Code at startup"
+  ],
+  "for_each": {
+    "vars": [
+      "harness_line",
+      "model",
+      "problem"
+    ],
+    "ids": [
+      "astra-no-harness",
+      "o3-no-harness",
+      "astra-on-claude",
+      "neon-on-claude",
+      "opus-on-codex",
+      "neon-no-harness",
+      "neon-on-codex"
+    ],
+    "rows": [
+      [
+        "",
+        "gpt-6.3-astra",
+        "model \"gpt-6.3-astra\" is an openai model but the build has no harness, which defaults to claude: add harness: codex"
+      ],
+      [
+        "",
+        "o3-mini",
+        "model \"o3-mini\" is an openai model but the build has no harness, which defaults to claude: add harness: codex"
+      ],
+      [
+        "harness: claude\n",
+        "gpt-6.3-astra",
+        "model \"gpt-6.3-astra\" is an openai model and does not run on harness \"claude\": set harness: codex or pick a model that claude runs"
+      ],
+      [
+        "harness: claude\n",
+        "gemini-4-neon-medium",
+        "model \"gemini-4-neon-medium\" is a google model and does not run on harness \"claude\": set harness: antigravity or pick a model that claude runs"
+      ],
+      [
+        "harness: codex\n",
+        "claude-opus-5-5",
+        "model \"claude-opus-5-5\" is an anthropic model and does not run on harness \"codex\": set harness: claude or pick a model that codex runs"
+      ],
+      [
+        "",
+        "gemini-4-neon-medium",
+        "model \"gemini-4-neon-medium\" is a google model but the build has no harness, which defaults to claude: add harness: antigravity"
+      ],
+      [
+        "harness: codex\n",
+        "gemini-4-neon-medium",
+        "model \"gemini-4-neon-medium\" is a google model and does not run on harness \"codex\": set harness: antigravity or pick a model that codex runs"
+      ]
+    ]
+  },
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/h-worker.yaml": "id: h-worker\nversion: 1\nstatus: approved\nrole: operator\ntype: explorer\ndescription: Read-only search of the repo.\n{{harness_line}}model: {{model}}\neffort: low\nroute_scope: [none]\n"
+    }
+  },
+  "home": {
+    "files": {
+      ".jitso/jitso.yaml": "version: 1\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "build",
+        "validate",
+        "h-worker"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "equals": "invalid h-worker repo jitso/builds/h-worker.yaml\n  {{problem}}\nchecked 1 builds: 0 ok, 1 invalid\n"
+          }
+        ]
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "h-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: {{problem}}\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    }
+  ],
+  "id": "launch/harness/model-and-harness-mismatch-is-rejected"
+}

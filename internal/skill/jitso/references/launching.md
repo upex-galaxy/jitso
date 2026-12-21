@@ -5,7 +5,7 @@ Read this when you are about to build a `jitso launch` line. The card line `laun
 ## The line
 
 ```
-jitso launch --build <id> --brief <file> --mode direct|fleet [--run <run>] [--worktree <sel>] [--repo <path>] [--field name=value]... [--parent <launch id>] [--name <name>] [--mcp-exclude <server>]... [--brief-language en|es|any] [--dry-run]
+jitso launch --build <id> --brief <file> --mode direct|fleet [--run <run>] [--worktree <sel>] [--repo <path>] [--field name=value]... [--item <n>] [--parent <launch id>] [--name <name>] [--mcp-exclude <server>]... [--brief-language en|es|any] [--dry-run]
 ```
 
 | Flag | Meaning |
@@ -18,6 +18,7 @@ jitso launch --build <id> --brief <file> --mode direct|fleet [--run <run>] [--wo
 | `--worktree` | which Orca worktree the terminal opens in (an id or a selector); without it, Orca picks. `path:<folder>` of another repository launches into it ("Another repository") |
 | `--repo` | launch into another repository: an absolute path (spaces allowed, at most 1024 bytes) inside one of its checkouts. Without `--worktree` the terminal opens at its primary checkout |
 | `--field` | a value for a field the build `requires`, as `name=value`; repeat for more. The values reach the worker in the `## Fields` block of its `brief.md` and the `fields` object of the launch line in the log |
+| `--item` | fleet mode only: the Orca item (a positive whole number) of the bot that starts the worker, forwarded to `orchestration worker-start --item` so the dispatch links to it |
 | `--parent` | the launch id of the launcher, so the registry records the tree (an unknown id is rejected, also on a dry run) |
 | `--name` | the session name peers address: 1 to 64 letters, digits, `.`, `_` or `-`, starting with a letter or digit. Default: the build id. When a launch with no end line already has it, the name gets `-` and the four last characters of the new launch id; read the name on the card |
 | `--mcp-exclude` | drop one of the build's MCP servers for this launch, by the name the build wrote (`user:<name>` for a user server); repeat for more |

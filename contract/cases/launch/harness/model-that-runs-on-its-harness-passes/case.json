@@ -1,0 +1,108 @@
+{
+  "title": "a model on a harness that runs it (including a provider-prefixed id on any harness) passes build validate and launch --dry-run",
+  "source": [
+    "intended: RED ALERT 2026-12-21 guard rails: the model/harness check never refuses a pairing the harness runs, nor a model it cannot place in a family"
+  ],
+  "for_each": {
+    "vars": [
+      "harness_line",
+      "model"
+    ],
+    "ids": [
+      "codex-gpt",
+      "claude-default",
+      "antigravity-gemini",
+      "antigravity-opus",
+      "opencode-gpt",
+      "pi-prefixed",
+      "claude-prefixed",
+      "opencode-prefixed",
+      "antigravity-gpt"
+    ],
+    "rows": [
+      [
+        "harness: codex\n",
+        "gpt-6.3-astra"
+      ],
+      [
+        "",
+        "claude-opus-5-5"
+      ],
+      [
+        "harness: antigravity\n",
+        "gemini-4-neon-medium"
+      ],
+      [
+        "harness: antigravity\n",
+        "claude-opus-5-5"
+      ],
+      [
+        "harness: opencode\n",
+        "gpt-6.3-astra"
+      ],
+      [
+        "harness: pi\n",
+        "anthropic/claude-haiku-5-5"
+      ],
+      [
+        "harness: claude\n",
+        "anthropic/claude-haiku-5-5"
+      ],
+      [
+        "harness: opencode\n",
+        "opencode/deepseek-v4.1-flash-free"
+      ],
+      [
+        "harness: antigravity\n",
+        "gpt-6.3-astra"
+      ]
+    ]
+  },
+  "project": {
+    "files": {
+      ".jitso/briefs/brief.md": {
+        "from": "brief.md"
+      },
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      },
+      "jitso/builds/h-worker.yaml": "id: h-worker\nversion: 1\nstatus: approved\nrole: operator\ntype: explorer\ndescription: Read-only search of the repo.\n{{harness_line}}model: {{model}}\neffort: low\nroute_scope: [none]\n"
+    }
+  },
+  "home": {
+    "files": {
+      ".jitso/jitso.yaml": "version: 1\n"
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "build",
+        "validate",
+        "h-worker"
+      ],
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "run": [
+        "launch",
+        "--build",
+        "h-worker",
+        "--brief",
+        "{{PROJECT}}/.jitso/briefs/brief.md",
+        "--mode",
+        "direct",
+        "--dry-run"
+      ],
+      "expect": {
+        "exit": 0,
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    }
+  ],
+  "id": "launch/harness/model-that-runs-on-its-harness-passes"
+}

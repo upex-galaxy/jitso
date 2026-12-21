@@ -43,10 +43,24 @@ func Problems(b *catalog.Build, cat *catalog.Catalog) []string {
 		if a, name, ok := adapterOf(b); !ok {
 			problems = append(problems, `harness "`+name+`" has no adapter`)
 		} else {
+			problems = append(problems, ModelProblems(b, name)...)
 			problems = append(problems, SupportProblems(b, a)...)
 		}
 	}
 	return append(problems, profile.LaunchProblems(b, cat)...)
+}
+
+// ModelProblems is the problem of pairing the model of b with the harness
+// named harnessName (canonical), as zero or one plain line: a model of a family
+// the harness cannot run, or a build with no harness key whose model belongs to
+// another harness than the default. A launch rejects it (exit 2) and every
+// build command reports it, so the pairing is never silently launched.
+func ModelProblems(b *catalog.Build, harnessName string) []string {
+	_, written := b.Raw.Get("harness")
+	if problem := harness.ModelProblem(b.Model, harnessName, written, catalog.DefaultHarness); problem != "" {
+		return []string{problem}
+	}
+	return nil
 }
 
 // SupportProblems are the fields of b that the harness of a cannot honor, one

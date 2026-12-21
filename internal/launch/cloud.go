@@ -291,6 +291,9 @@ func runCloud(a Args, d Deps, p profile.Profile) error {
 	if b.Harness != (claude.Adapter{}).ID() {
 		return fail.Rejectedf(`--cloud needs a build that runs in Claude Code: build "%s" has harness %s`, b.ID, b.Harness)
 	}
+	if problems := ModelProblems(b, b.Harness); len(problems) > 0 {
+		return fail.Rejected(strings.Join(problems, "; "))
+	}
 	if problems := cloudProblems(b); len(problems) > 0 {
 		return fail.Rejectedf(`--cloud cannot carry build "%s": %s`, b.ID, strings.Join(problems, "; "))
 	}

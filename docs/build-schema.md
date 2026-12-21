@@ -140,7 +140,7 @@ Key: R required, O optional (validated when present), U optional and unused by t
 | `id` | kebab-case string | R | R | `id must be kebab-case` |
 | `status` | `candidate`, `approved`, `retired`; in `.jitso/drafts/` `draft` or no key, which means draft | R (O in a draft) | R (O in a draft) | `status must be one of candidate, approved, retired`; in a draft `status must be draft in a draft` |
 | `tier` | `worker`, `conductor`, `subagent`; absent means worker | O | R | `tier must be one of worker, conductor, subagent` |
-| `model` | allowed by `models` | R | R | `model "<m>" is not in the allowlist`; `model is missing` for an absent key under a restricting list |
+| `model` | allowed by `models`; and it must run on the build's harness (`internal/harness/models.go`: a `gpt-*` or `o3` model on `claude`, a `claude-*` on `codex`, a `gemini-*` on `claude` are refused; a `provider/model` id or an unplaced id never is) | R | R | `model "<m>" is not in the allowlist`; `model is missing` for an absent key under a restricting list; `model "<m>" is an openai model but the build has no harness, which defaults to claude: add harness: codex`; `model "<m>" is an anthropic model and does not run on harness "<h>": set harness: claude or pick a model that <h> runs` (launch: `JITSO REJECTED: <same>`, exit 2) |
 | `effort` | allowed by `efforts` | R | R | `effort "<e>" is not in the allowlist`; `effort is missing` likewise |
 | `description` | text; it is the summary a launching session reads | O | R, non-empty | `description must be a non-empty string in a subagent-tier build` |
 | `prompt` | text; the subagent's instructions | U | R, non-empty | `prompt must be a non-empty string in a subagent-tier build` |
