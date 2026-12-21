@@ -25,6 +25,7 @@ Two prefixes tell you whose problem it is. `JITSO REJECTED: <reason>` (exit 2) m
 | `model "<m>" is not in the allowlist` (`effort`, `skill`, `mcp`, `tool`) | a list of `jitso/jitso.yaml` restricts that kind: use a value `jitso arsenal` lists, or ask the human to add it |
 | `skill "<s>" has no folder under .agents/skills or .claude/skills`, `mcp "<m>" is not defined in .mcp.json` | the build names something the project does not have. Check `jitso arsenal` |
 | `model is missing`, `model must be a non-empty value with no control character` (`effort` too) | give the build both |
+| `model "<m>" is an openai model but the build has no harness, which defaults to claude: add harness: codex`, or `... does not run on harness "<h>": set harness: <h2> ...` | the model and the harness of the build do not match, and a launch would crash at startup: write the harness the message names, or pick a model the harness runs (a `provider/model` id is never refused) |
 | `jitso: warning: brief sections: ...`, `brief length: ...`, `brief language: ...`, `brief paths: ...` | warnings, exit 0: the launch goes on. Fix the brief before a real launch (`briefs.md`) |
 | `brief target ...` (path empty, does not exist, not a regular file, outside the project, must be a .md file, is a protected path) | the brief file is a pointer (`Brief: <path>`) and its target was refused: `briefs.md`, "Pointing at a card you already have" |
 | `brief file does not exist`, `brief path is not a regular file`, `brief path is empty or contains a NUL byte` | the `--brief` path is wrong |

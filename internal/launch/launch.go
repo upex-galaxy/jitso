@@ -122,7 +122,7 @@ func Run(a Args, d Deps) error {
 	if !ok {
 		return fail.Rejectedf(`no adapter for harness "%s"`, harnessName)
 	}
-	if problems := SupportProblems(p.Build, adapter); len(problems) > 0 {
+	if problems := append(ModelProblems(p.Build, adapter.ID()), SupportProblems(p.Build, adapter)...); len(problems) > 0 {
 		return fail.Rejected(strings.Join(problems, "; "))
 	}
 	target := d.target()
@@ -461,7 +461,13 @@ func execute(p prepared, d Deps) (err error) {
 	if err != nil {
 		return err
 	}
-	abandon := func() { _ = d.Orca.CloseTerminal(term.Handle) }
+	abandon := func() {
+		// A tab that cannot be closed is not registered either, so `fleet` and
+		// `reap` cannot find it: name it so the owner can close it by hand.
+		if err := d.Orca.CloseTerminal(term.Handle); err != nil {
+			d.Warn("jitso: warning: could not close terminal " + term.Handle + " (" + err.Error() + "); close it by hand, it is not registered")
+		}
+	}
 	if why := policy.Place(term.WorktreePath, deref(p.args.Worktree)); why != "" {
 		abandon()
 		return fail.Rejected(why)
@@ -479,6 +485,9 @@ func execute(p prepared, d Deps) (err error) {
 		start := []string{"orchestration", "worker-start", "--run", deref(p.args.Run), "--spec-file", files.brief, "--terminal", term.Handle}
 		if selector != "" {
 			start = append(start, "--worktree", selector)
+		}
+		if p.args.Item != nil {
+			start = append(start, "--item", *p.args.Item)
 		}
 		receipt, err := d.Orca.Call(start)
 		if err != nil {

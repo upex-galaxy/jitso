@@ -5,7 +5,7 @@ role: operator
 type: explorer
 description: A build that names a claude.ai connector.
 harness: {{harness}}
-model: claude-haiku-5-5
+model: {{model}}
 effort: low
 mode_default: direct
 agents_md: full

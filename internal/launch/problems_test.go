@@ -98,10 +98,10 @@ func TestProblems(t *testing.T) {
 			`harness "pi" cannot give a session MCP servers`,
 			`subagent "cand" is candidate, not approved`,
 		}},
-		{"codex-asks", []string{`harness "codex" cannot limit the tools of a session`}},
+		{"codex-asks", []string{`model "claude-haiku-5-5" is an anthropic model and does not run on harness "codex": set harness: claude or pick a model that codex runs`, `harness "codex" cannot limit the tools of a session`}},
 		{"opencode-ok", nil},
 		{"claude-cloud", nil},
-		{"codex-cloud", []string{`harness "codex" cannot give a session the claude.ai connector "cloud:Atlas"`}},
+		{"codex-cloud", []string{`model "claude-haiku-5-5" is an anthropic model and does not run on harness "codex": set harness: claude or pick a model that codex runs`, `harness "codex" cannot give a session the claude.ai connector "cloud:Atlas"`}},
 		{"pi-cloud", []string{`harness "pi" cannot give a session MCP servers`}},
 	}
 	for _, tt := range tests {

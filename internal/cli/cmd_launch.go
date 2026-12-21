@@ -41,6 +41,7 @@ Launches a worker from a build (saved, or a draft) and a brief file: prints its 
   --brief <file>               the brief, a file under .jitso/briefs/ of the project (required)
   --mode direct|fleet          direct: the session reports to you; fleet: a worker of an Orca run (required)
   --run <run>                  the Orca run (fleet mode, required there; JITSO creates the Task from the brief)
+  --item <n>                   the Orca item of the bot that starts the worker; forwarded to orchestration worker-start so the dispatch links to it (fleet mode only)
   --parent <launch_id>         the launch that starts this one
   --name <name>                the session name peers address (default: the build id); a name in use gets a suffix
   --worktree <selector>        the Orca worktree the terminal opens in; path:<folder> of another repository launches into it

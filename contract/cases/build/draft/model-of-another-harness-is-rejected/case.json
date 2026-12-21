@@ -1,0 +1,51 @@
+{
+  "title": "a draft whose model belongs to another harness than the default one, with no harness key, is rejected and nothing is written (the exact RED ALERT repro)",
+  "source": [
+    "intended: RED ALERT 2026-12-21: model gpt-6.3-astra with the harness omitted drafted fine and launched Claude Code with an OpenAI model"
+  ],
+  "project": {
+    "files": {
+      "jitso/jitso.yaml": {
+        "from": "jitso.yaml"
+      }
+    }
+  },
+  "steps": [
+    {
+      "run": [
+        "build",
+        "draft",
+        "-"
+      ],
+      "stdin": "# Draft written by a drafts case.\nid: scout\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo for TODO comments and report them.\nmodel: gpt-6.3-astra\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\nmcp: []\nrequires: []\nbudget: { tokens: 150000, usd_list_cap: 0.30 }\n",
+      "expect": {
+        "exit": 2,
+        "stdout": [
+          {
+            "empty": true
+          }
+        ],
+        "stderr": [
+          {
+            "equals": "JITSO REJECTED: draft stdin is invalid: model \"gpt-6.3-astra\" is an openai model but the build has no harness, which defaults to claude: add harness: codex\n"
+          }
+        ],
+        "orca_calls": {
+          "empty": true
+        }
+      }
+    },
+    {
+      "run": [
+        "build",
+        "draft",
+        "-"
+      ],
+      "stdin": "# Draft written by a drafts case.\nid: scout\nversion: 1\nstatus: draft\nrole: operator\ntype: scanner\nwork_kind: repo-scan\ndescription: Scan the repo for TODO comments and report them.\nharness: codex\nmodel: gpt-6.3-astra\neffort: low\nmode_default: direct\nagents_md: exclude\nroute_scope: [none]\nskills_first: []\nmcp: []\nrequires: []\nbudget: { tokens: 150000, usd_list_cap: 0.30 }\n",
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "id": "build/draft/model-of-another-harness-is-rejected"
+}
